@@ -1,10 +1,6 @@
 # Session Switcher
 
 [![npm version](https://img.shields.io/npm/v/dsh-session-switcher?color=4f46e5)](https://www.npmjs.com/package/dsh-session-switcher)
-[![npm downloads](https://img.shields.io/npm/dm/dsh-session-switcher?color=10b981)](https://www.npmjs.com/package/dsh-session-switcher)
-[![GitHub tag](https://img.shields.io/github/v/tag/vaspike/dsh-session-switcher?label=version)](https://github.com/vaspike/dsh-session-switcher/tags)
-![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-6684f4)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE)
 
 English | [简体中文](./README.zh.md)
 
