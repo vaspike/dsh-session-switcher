@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Session switcher",
-    "description": "Quickly switch the current DSH window between sessions. Defaults to Option+K on macOS and Alt+K on Windows/Linux (Primary+Shift+K on Web). Customize the 1-modifier + 1-key shortcut, panel opacity, and frosted-glass blur under Settings -> Session switcher. Search covers session metadata only. Switching does not stop running work; disabling the bundle removes the dialog and shortcut."
+    "description": "Quickly switch the current DSH window between sessions. Defaults to Option+K on macOS and Alt+K on Windows/Linux (Primary+Shift+K on Web). Customize the 1-modifier + 1-key shortcut, panel opacity, and frosted-glass blur under Settings -> Session switcher. Search covers session metadata only. Switching does not stop running work; disabling the bundle removes the dialog and shortcut.",
+    "detail": "README.md"
   }
 }

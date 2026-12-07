@@ -1,4 +1,4 @@
 - insert:
     - id: session-switcher
-      name: '@local/session-switcher'
+      name: 'dsh-session-switcher'
       config: {}

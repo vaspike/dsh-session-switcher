@@ -1,8 +1,28 @@
 {
-  "name": "@local/session-switcher",
+  "name": "dsh-session-switcher",
   "version": "0.1.4",
-  "private": true,
   "description": "A keyboard-first current-session switcher for the DeepSeek Harness Web GUI.",
+  "license": "Apache-2.0",
+  "author": "vaspike",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "session-switcher",
+    "command-palette",
+    "shortcuts"
+  ],
+  "homepage": "https://github.com/vaspike/dsh-session-switcher#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vaspike/dsh-session-switcher.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vaspike/dsh-session-switcher/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -15,9 +35,13 @@
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
+    "assets/*",
+    "screenshots.json",
     "icon.svg",
     "README.md",
-    "README.zh.md"
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "engines": {
     "dsh": "0.2.2-rc.5"
