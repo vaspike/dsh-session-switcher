@@ -76,3 +76,10 @@ git clone https://github.com/vaspike/dsh-session-switcher.git
 ## 开源协议
 
 [Apache-2.0](./LICENSE)
+
+## 友情链接
+
+- [V2EX](https://www.v2ex.com)
+- [LINUX DO](https://linux.do)
+- [NodeSeek](https://www.nodeseek.com)
+- [2Libra](https://2libra.com)
