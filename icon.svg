@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <path d="M9 7.5h13.5A3.5 3.5 0 0 1 26 11v8.5a3.5 3.5 0 0 1-3.5 3.5H16l-5 4v-4H9a3.5 3.5 0 0 1-3.5-3.5V11A3.5 3.5 0 0 1 9 7.5Z" stroke="url(#session-switcher-main)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M10.5 27.5h12A4.5 4.5 0 0 0 27 23v-1" stroke="#63D7B0" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="m24 25 3 3-3 3" stroke="#63D7B0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.5 14h9M11.5 18h6" stroke="#78AFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="session-switcher-main" x1="7" y1="8" x2="25" y2="25" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#68C8F5"/>
+      <stop offset="1" stop-color="#6684F4"/>
+    </linearGradient>
+  </defs>
+</svg>

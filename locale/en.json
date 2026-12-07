@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session switcher",
+    "description": "Quickly switch the current DSH window between sessions. Press Command+Option+K on macOS or Ctrl+Alt+K on Windows/Linux (Primary+Shift+K on Web), search titles, workspaces, paths and IDs, then press Enter. Search covers session metadata only. Switching does not stop running work; disabling the bundle removes the dialog and shortcut."
+  }
+}
