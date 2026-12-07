@@ -7,8 +7,13 @@ window.__ModuleLoader__.load({
     const NS = 'sessionSwitcher';
     const COMMAND_ID = 'session.switch';
 
+    const PREFS_KEY = 'dsh.session-switcher.preferences.v1';
+    const HOLD_TO_SWITCH_FEATURE = false;
+
     const en = {
       command: 'Switch session',
+      settingsNav: 'Session switcher',
+      settingsDescription: 'Customize the shortcut and window appearance for switching sessions in the current window.',
       search: 'Search sessions, workspaces, paths, or IDs',
       current: 'Current',
       running: 'Running',
@@ -25,11 +30,52 @@ window.__ModuleLoader__.load({
       navigate: 'Navigate',
       open: 'Open',
       esc: 'Close',
+      cycle: 'Next',
+      release: 'Release {key} to switch',
+      cancel: 'Cancel',
       openFailed: 'Could not open this session. Please try again.',
       ungrouped: 'Ungrouped',
+      shortcutTitle: 'Switcher shortcut',
+      shortcutHint: 'Press 1 modifier key + 1 trigger key (e.g. Option+K, Ctrl+Tab).',
+      shortcutUnbound: 'Not set',
+      shortcutRecord: 'Change',
+      shortcutRecording: 'Press 1 modifier + 1 key…',
+      shortcutCancel: 'Cancel',
+      shortcutReset: 'Reset',
+      shortcutSaved: 'Shortcut updated.',
+      shortcutResetDone: 'Restored default shortcut.',
+      shortcutNeedOneModifier: 'Please use 1 modifier key + 1 trigger key.',
+      shortcutTooManyModifiers: 'Only 1 modifier key + 1 trigger key is supported here.',
+      shortcutConflict: 'Conflicts with "{commands}".',
+      shortcutReserved: 'This combination is reserved by the system.',
+      shortcutUnsupportedBrowser: 'This browser does not allow binding this combination.',
+      shortcutUnsupportedKey: 'This key cannot be used as a shortcut trigger.',
+      shortcutNotReady: 'Shortcut settings are still loading. Please try again.',
+      shortcutStale: 'Shortcut preferences changed elsewhere. Please try again.',
+      shortcutWriteFailed: 'Could not save shortcut preferences.',
+      shortcutUnreadable: 'Shortcut preferences file is unreadable.',
+      holdTitle: 'Cycle candidates with trigger key',
+      holdHint: 'While holding the modifier key, press the trigger key again to cycle sessions; release the modifier key to switch immediately. Turn off to keep the search panel open.',
+      holdSingleModNotice: 'Quick cycling only activates for 1-modifier + 1-key shortcuts. Your current binding opens the persistent search panel.',
+      previewTitle: 'Current behavior',
+      previewHoldLine1: 'Hold {mod} and press {trigger} repeatedly to cycle candidates (add Shift to reverse).',
+      previewHoldLine2: 'Release {mod} to close the switcher and jump to the highlighted session, or press Esc to cancel.',
+      previewHoldLine3: 'Click the search input at any time to keep the panel open and filter by keyword.',
+      previewSearchLine1: 'Press {shortcut} to open the session switcher and search by title, workspace, path, or ID.',
+      previewSearchLine2: 'Use ↑ / ↓ to choose a session, Enter to switch, and Esc or {shortcut} to close.',
+      appearanceTitle: 'Window glass & opacity',
+      appearanceHint: 'Adjust background opacity and frosted-glass blur for the switcher dialog.',
+      appearanceReset: 'Reset',
+      opacityLabel: 'Background opacity',
+      blurLabel: 'Frosted blur',
+      blurOff: 'Off',
+      glassPreviewSample: 'Session switcher preview',
+      glassPreviewSub: 'workspace / project',
     };
     const zh = {
       command: '切换会话',
+      settingsNav: '会话切换器',
+      settingsDescription: '自定义当前窗口会话切换器的快捷键与窗口透明度、毛玻璃外观。',
       search: '搜索会话、工作区、路径或 ID',
       current: '当前',
       running: '运行中',
@@ -46,12 +92,256 @@ window.__ModuleLoader__.load({
       navigate: '选择',
       open: '打开',
       esc: '关闭',
+      cycle: '切换',
+      release: '松开 {key} 确认',
+      cancel: '取消',
       openFailed: '无法打开此会话，请重试。',
       ungrouped: '未分组',
+      shortcutTitle: '唤起快捷键',
+      shortcutHint: '支持自定义 1 个修饰键 + 1 个触发键（例如 ⌥ K、⌃ Tab）。',
+      shortcutUnbound: '未设置',
+      shortcutRecord: '修改',
+      shortcutRecording: '请按下 1 修饰键 + 1 触发键…',
+      shortcutCancel: '取消',
+      shortcutReset: '恢复默认',
+      shortcutSaved: '快捷键已更新。',
+      shortcutResetDone: '已恢复默认快捷键。',
+      shortcutNeedOneModifier: '请同时按住 1 个修饰键和 1 个触发键。',
+      shortcutTooManyModifiers: '此处仅支持 1 个修饰键 + 1 个触发键的组合。',
+      shortcutConflict: '与「{commands}」快捷键冲突。',
+      shortcutReserved: '该组合键为系统或应用保留快捷键，请更换其他组合。',
+      shortcutUnsupportedBrowser: '当前 Web 浏览器不允许绑定该单修饰键组合。',
+      shortcutUnsupportedKey: '不支持使用此按键作为触发键。',
+      shortcutNotReady: '快捷键配置尚未就绪，请稍后重试。',
+      shortcutStale: '快捷键配置已在其他位置更新，请重新操作。',
+      shortcutWriteFailed: '无法保存快捷键配置，请重试。',
+      shortcutUnreadable: '快捷键配置文件无法读取。',
+      holdTitle: '启用触发键切换',
+      holdHint: '触发后保持修饰键不松开，继续按触发键依次切换候选，松开修饰键关闭窗口并切换到最后候选；关闭后弹窗常驻，适合输入关键词搜索。',
+      holdSingleModNotice: '触发键切换仅在快捷键为「1 修饰键 + 1 触发键」时生效，当前快捷键将打开常驻搜索窗口。',
+      previewTitle: '当前操作方式',
+      previewHoldLine1: '按住 {mod} 并连按 {trigger} 依次切换候选（加按 Shift 反向切换）。',
+      previewHoldLine2: '松开 {mod} 后切换器消失，立即将当前会话切换为最后选中的候选；松开前按 Esc 取消。',
+      previewHoldLine3: '也可随时点击搜索框解除松手关闭，输入关键词过滤会话。',
+      previewSearchLine1: '按下 {shortcut} 打开切换器并聚焦搜索框，可按标题、工作区、路径或 ID 过滤。',
+      previewSearchLine2: '使用 ↑ / ↓ 选择候选，Enter 确认切换，Esc 或再次按下 {shortcut} 关闭。',
+      appearanceTitle: '透明度与毛玻璃',
+      appearanceHint: '自由调节切换器窗口的背景不透明度与毛玻璃模糊程度，实时生效。',
+      appearanceReset: '恢复默认',
+      opacityLabel: '背景不透明度',
+      blurLabel: '毛玻璃程度',
+      blurOff: '关闭',
+      glassPreviewSample: '会话切换器预览',
+      glassPreviewSub: 'workspace / project',
     };
 
+    const MODIFIER_META = {
+      meta: { prop: 'metaKey', keys: ['Meta'], codes: ['MetaLeft', 'MetaRight'] },
+      control: { prop: 'ctrlKey', keys: ['Control'], codes: ['ControlLeft', 'ControlRight'] },
+      alt: { prop: 'altKey', keys: ['Alt', 'AltGraph'], codes: ['AltLeft', 'AltRight'] },
+      shift: { prop: 'shiftKey', keys: ['Shift'], codes: ['ShiftLeft', 'ShiftRight'] },
+    };
+    const MODIFIER_NAMES = Object.keys(MODIFIER_META);
+    const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+
+    function modifierFromEventKey(event) {
+      for (const name of MODIFIER_NAMES) {
+        const meta = MODIFIER_META[name];
+        if (meta.keys.includes(event.key) || meta.codes.includes(event.code)) return name;
+      }
+      return null;
+    }
+
+    function getPressedModifiersFromEvent(event) {
+      const list = [];
+      for (const name of MODIFIER_NAMES) {
+        if (event[MODIFIER_META[name].prop]) list.push(name);
+      }
+      return list;
+    }
+
+    function isModifierPressedInEvent(event, modifier) {
+      const meta = MODIFIER_META[modifier];
+      if (!meta) return false;
+      if (typeof event.getModifierState === 'function') {
+        const state = event.getModifierState(meta.keys[0]);
+        if (state === false) return false;
+      }
+      return Boolean(event[meta.prop]);
+    }
+
+    function isModifierReleased(event, modifier) {
+      const meta = MODIFIER_META[modifier];
+      if (!meta) return false;
+      return !isModifierPressedInEvent(event, modifier)
+        || meta.keys.includes(event.key)
+        || meta.codes.includes(event.code);
+    }
+
+    function formatModifierLabel(modifier, platform) {
+      const mac = platform !== undefined ? platform === 'macos' : IS_MAC;
+      if (mac) {
+        if (modifier === 'meta') return '⌘';
+        if (modifier === 'alt') return '⌥';
+        if (modifier === 'control') return '⌃';
+        if (modifier === 'shift') return '⇧';
+      }
+      if (modifier === 'meta') return 'Win';
+      if (modifier === 'alt') return 'Alt';
+      if (modifier === 'control') return 'Ctrl';
+      if (modifier === 'shift') return 'Shift';
+      return modifier;
+    }
+
+    function formatTriggerLabel(code, fallbackKeys) {
+      if (typeof code === 'string' && code !== '') {
+        if (code.startsWith('Key') && code.length === 4) return code.slice(3);
+        if (code.startsWith('Digit') && code.length === 6) return code.slice(5);
+        if (code === 'Backquote') return '`';
+        if (code === 'Minus') return '-';
+        if (code === 'Equal') return '=';
+        if (code === 'BracketLeft') return '[';
+        if (code === 'BracketRight') return ']';
+        if (code === 'Semicolon') return ';';
+        if (code === 'Quote') return '\'';
+        if (code === 'Comma') return ',';
+        if (code === 'Period') return '.';
+        if (code === 'Slash') return '/';
+        if (code === 'Backslash') return '\\';
+        return code;
+      }
+      if (Array.isArray(fallbackKeys) && fallbackKeys.length > 0) {
+        return fallbackKeys[fallbackKeys.length - 1];
+      }
+      return '';
+    }
+
+    const DEFAULT_PREFS = {
+      holdToSwitch: false,
+      panelOpacity: 88,
+      blurStrength: 16,
+    };
+
+    function clampInt(value, min, max, fallback) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(num)));
+    }
+
+    function readStoredPreferences() {
+      try {
+        if (typeof localStorage === 'undefined') return { ...DEFAULT_PREFS };
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return { ...DEFAULT_PREFS };
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            holdToSwitch: typeof parsed.holdToSwitch === 'boolean' ? parsed.holdToSwitch : DEFAULT_PREFS.holdToSwitch,
+            panelOpacity: clampInt(parsed.panelOpacity, 40, 100, DEFAULT_PREFS.panelOpacity),
+            blurStrength: clampInt(parsed.blurStrength, 0, 40, DEFAULT_PREFS.blurStrength),
+          };
+        }
+      } catch (_error) {
+        // Ignore unavailable or malformed local storage and fall back to defaults.
+      }
+      return { ...DEFAULT_PREFS };
+    }
+
+    function createPreferencesStore() {
+      let snapshot = readStoredPreferences();
+      const listeners = new Set();
+      const publish = () => {
+        for (const listener of [...listeners]) listener();
+      };
+      const persist = (next) => {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+          }
+        } catch (_error) {
+          // Best-effort persistence.
+        }
+      };
+      const update = (patch) => {
+        const next = { ...snapshot, ...patch };
+        if (next.holdToSwitch === snapshot.holdToSwitch
+          && next.panelOpacity === snapshot.panelOpacity
+          && next.blurStrength === snapshot.blurStrength) return;
+        snapshot = next;
+        persist(snapshot);
+        publish();
+      };
+      const onStorage = (event) => {
+        if (event.key !== PREFS_KEY) return;
+        const next = readStoredPreferences();
+        if (next.holdToSwitch !== snapshot.holdToSwitch
+          || next.panelOpacity !== snapshot.panelOpacity
+          || next.blurStrength !== snapshot.blurStrength) {
+          snapshot = next;
+          publish();
+        }
+      };
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('storage', onStorage);
+      }
+      return {
+        getSnapshot: () => snapshot,
+        subscribe(listener) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        setHoldToSwitch(enabled) {
+          update({ holdToSwitch: Boolean(enabled) });
+        },
+        setPanelOpacity(value) {
+          update({ panelOpacity: clampInt(value, 40, 100, DEFAULT_PREFS.panelOpacity) });
+        },
+        setBlurStrength(value) {
+          update({ blurStrength: clampInt(value, 0, 40, DEFAULT_PREFS.blurStrength) });
+        },
+        resetAppearance() {
+          update({
+            panelOpacity: DEFAULT_PREFS.panelOpacity,
+            blurStrength: DEFAULT_PREFS.blurStrength,
+          });
+        },
+        dispose() {
+          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+            window.removeEventListener('storage', onStorage);
+          }
+          listeners.clear();
+        },
+      };
+    }
+
+    function createRecentTracker() {
+      const order = new Map();
+      let seq = 0;
+      return {
+        touch(id) {
+          if (!id) return;
+          seq += 1;
+          order.set(id, seq);
+        },
+        snapshot() {
+          return new Map(order);
+        },
+        clear() {
+          order.clear();
+          seq = 0;
+        },
+      };
+    }
+
     function createSwitcherStore() {
-      let snapshot = { open: false, sequence: 0 };
+      let snapshot = {
+        open: false,
+        sequence: 0,
+        hold: null,
+        stepOffset: 0,
+        commitRequested: false,
+      };
+      let commitHandler = null;
       const listeners = new Set();
       const publish = () => {
         for (const listener of [...listeners]) listener();
@@ -62,21 +352,84 @@ window.__ModuleLoader__.load({
           listeners.add(listener);
           return () => listeners.delete(listener);
         },
-        open() {
+        open(hold = null) {
           if (snapshot.open) return;
-          snapshot = { open: true, sequence: snapshot.sequence + 1 };
+          snapshot = {
+            open: true,
+            sequence: snapshot.sequence + 1,
+            hold,
+            stepOffset: 0,
+            commitRequested: false,
+          };
+          publish();
+        },
+        trigger(hold = null) {
+          if (!snapshot.open) {
+            store.open(hold);
+            return;
+          }
+          if (snapshot.hold !== null) {
+            store.step(1);
+            return;
+          }
+          store.close();
+        },
+        step(direction = 1) {
+          if (!snapshot.open) return;
+          snapshot = {
+            ...snapshot,
+            stepOffset: snapshot.stepOffset + (direction < 0 ? -1 : 1),
+          };
+          publish();
+        },
+        setHoldTriggerCode(code) {
+          if (!snapshot.open || snapshot.hold === null || snapshot.hold.triggerCode === code) return;
+          snapshot = {
+            ...snapshot,
+            hold: { ...snapshot.hold, triggerCode: code },
+          };
+          publish();
+        },
+        disarmHold() {
+          if (!snapshot.open || snapshot.hold === null) return;
+          snapshot = { ...snapshot, hold: null, commitRequested: false };
+          publish();
+        },
+        setCommitHandler(handler) {
+          commitHandler = handler;
+          if (handler !== null && snapshot.open && snapshot.commitRequested) {
+            snapshot = { ...snapshot, commitRequested: false };
+            handler();
+          }
+          return () => {
+            if (commitHandler === handler) commitHandler = null;
+          };
+        },
+        commitHold() {
+          if (!snapshot.open || snapshot.hold === null) return;
+          if (commitHandler !== null) {
+            commitHandler();
+            return;
+          }
+          snapshot = { ...snapshot, commitRequested: true };
           publish();
         },
         close() {
           if (!snapshot.open) return;
-          snapshot = { ...snapshot, open: false };
+          snapshot = {
+            ...snapshot,
+            open: false,
+            hold: null,
+            commitRequested: false,
+          };
           publish();
         },
         toggle() {
           if (snapshot.open) store.close();
-          else store.open();
+          else store.open(null);
         },
         dispose() {
+          commitHandler = null;
           listeners.clear();
         },
       };
@@ -84,25 +437,76 @@ window.__ModuleLoader__.load({
     }
 
     function SearchIcon() {
-      return h('svg', { width: 18, height: 18, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true },
-        h('circle', { cx: 8.5, cy: 8.5, r: 5.5, stroke: 'currentColor', strokeWidth: 1.6 }),
-        h('path', { d: 'm13 13 4 4', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }));
+      return h('svg', { width: 16, height: 16, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true },
+        h('circle', { cx: 8.75, cy: 8.75, r: 5.5, stroke: 'currentColor', strokeWidth: 1.65 }),
+        h('path', { d: 'm13.2 13.2 3.8 3.8', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round' }));
     }
 
     function SessionIcon() {
-      return h('svg', { width: 20, height: 20, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true },
-        h('rect', { x: 2.5, y: 3, width: 15, height: 12, rx: 3, stroke: 'currentColor', strokeWidth: 1.5 }),
-        h('path', { d: 'M6 7h8M6 10h5M7 15v2.5l3-2.5', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+      return h('svg', { width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M4.5 4.25h11a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H9.2l-3.2 2.4v-2.4H4.5a2 2 0 0 1-2-2v-6.5a2 2 0 0 1 2-2Z',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinejoin: 'round',
+        }),
+        h('path', { d: 'M6.5 8.25h7M6.5 11.25h4.25', stroke: 'currentColor', strokeWidth: 1.45, strokeLinecap: 'round' }));
+    }
+
+    function FolderIcon() {
+      return h('svg', { width: 11, height: 11, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M2.25 4.5A1.5 1.5 0 0 1 3.75 3h2.4c.42 0 .82.18 1.1.5l.65.75c.28.32.68.5 1.1.5h3.25a1.5 1.5 0 0 1 1.5 1.5v5.25a1.5 1.5 0 0 1-1.5 1.5h-8.5a1.5 1.5 0 0 1-1.5-1.5V4.5Z',
+          stroke: 'currentColor',
+          strokeWidth: 1.35,
+          strokeLinejoin: 'round',
+        }));
+    }
+
+    function ClearCircleIcon() {
+      return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('circle', { cx: 8, cy: 8, r: 6.5, fill: 'currentColor', fillOpacity: 0.16 }),
+        h('path', { d: 'm5.75 5.75 4.5 4.5m0-4.5-4.5 4.5', stroke: 'currentColor', strokeWidth: 1.45, strokeLinecap: 'round' }));
     }
 
     function CloseIcon() {
-      return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
-        h('path', { d: 'm4 4 8 8m0-8-8 8', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }));
+      return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', { d: 'm4.25 4.25 7.5 7.5m0-7.5-7.5 7.5', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }));
     }
 
     function CheckIcon() {
-      return h('svg', { width: 13, height: 13, viewBox: '0 0 14 14', fill: 'none', 'aria-hidden': true },
-        h('path', { d: 'm3 7.2 2.4 2.4L11 4.5', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+      return h('svg', { width: 11, height: 11, viewBox: '0 0 14 14', fill: 'none', 'aria-hidden': true },
+        h('path', { d: 'm2.75 7.2 2.6 2.6 5.9-5.6', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+    }
+
+    function ReturnIcon() {
+      return h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M12.5 4.25v3a2.25 2.25 0 0 1-2.25 2.25H4.25m0 0 2.5-2.5m-2.5 2.5 2.5 2.5',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }));
+    }
+
+    function HighlightText({ text, query }) {
+      if (!text) return '';
+      if (!query) return text;
+      const lower = text.toLocaleLowerCase();
+      if (lower.length !== text.length) return text;
+      const parts = [];
+      let cursor = 0;
+      let index = lower.indexOf(query, cursor);
+      if (index === -1) return text;
+      while (index !== -1) {
+        if (index > cursor) parts.push(text.slice(cursor, index));
+        parts.push(h('mark', { key: index, className: 'dsh-ss-match' }, text.slice(index, index + query.length)));
+        cursor = index + query.length;
+        index = lower.indexOf(query, cursor);
+      }
+      if (cursor < text.length) parts.push(text.slice(cursor));
+      return parts;
     }
 
     function formatTime(timestamp) {
@@ -124,16 +528,21 @@ window.__ModuleLoader__.load({
     }
 
     function SessionDialog(props) {
-      const { store, openSession, shortcutCatalog, useSessions, useWorkspaces, useSessionStatus, t } = props;
+      const { store, snapshot, recentTracker, preferences, openSession, shortcutCatalog, useSessions, useWorkspaces, useSessionStatus, t } = props;
       const sessions = useSessions(value => value);
       const workspaces = useWorkspaces(value => value);
       const statuses = useSessionStatus(value => value);
       const shortcuts = useSyncExternalStore(shortcutCatalog.subscribe, shortcutCatalog.getSnapshot);
+      const prefs = useSyncExternalStore(preferences.subscribe, preferences.getSnapshot);
       const [query, setQuery] = useState('');
       const [error, setError] = useState('');
+      const [recentOrder] = useState(() => recentTracker.snapshot());
+      const [initialHold] = useState(() => snapshot.hold);
       const inputRef = useRef(null);
       const dialogRef = useRef(null);
       const rowRefs = useRef(new Map());
+      const consumedOffsetRef = useRef(0);
+      const navStateRef = useRef(null);
 
       const currentId = useMemo(() => Object.values(sessions.byId)
         .find(row => (row.retainedBy.mainView ?? 0) > 0)?.id, [sessions]);
@@ -157,48 +566,91 @@ window.__ModuleLoader__.load({
             .filter(Boolean).join('\n').toLocaleLowerCase();
           result.push({ ...row, workspaceLabel, searchText });
         }
-        result.sort((left, right) => right.updatedAt - left.updatedAt || left.id.localeCompare(right.id));
+        result.sort((left, right) => {
+          const leftOrder = recentOrder.get(left.id) ?? 0;
+          const rightOrder = recentOrder.get(right.id) ?? 0;
+          if (leftOrder !== rightOrder) return rightOrder - leftOrder;
+          return right.updatedAt - left.updatedAt || left.id.localeCompare(right.id);
+        });
         return result;
-      }, [sessions, workspaces, currentId, t]);
+      }, [sessions, workspaces, currentId, recentOrder, t]);
 
       const normalizedQuery = query.trim().toLocaleLowerCase();
       const visibleRows = useMemo(() => normalizedQuery === '' ? rows
         : rows.filter(row => row.searchText.includes(normalizedQuery)), [rows, normalizedQuery]);
 
-      const [activeId, setActiveId] = useState(() => currentId ?? rows[0]?.id ?? null);
+      const [activeId, setActiveId] = useState(() => {
+        if (initialHold !== null && rows.length > 1) {
+          const currentIndex = rows.findIndex(row => row.id === currentId);
+          return rows[currentIndex >= 0 ? (currentIndex + 1) % rows.length : 0].id;
+        }
+        return currentId ?? rows[0]?.id ?? null;
+      });
       const foundIndex = visibleRows.findIndex(row => row.id === activeId);
       const activeIndex = foundIndex >= 0 ? foundIndex : visibleRows.length > 0 ? 0 : -1;
       const activeRow = activeIndex >= 0 ? visibleRows[activeIndex] : undefined;
       const effectiveActiveId = activeRow?.id;
       const command = shortcuts.find(row => row.id === COMMAND_ID);
       const shortcutText = command?.keys.join(' ') ?? '';
+      const hold = snapshot.hold;
+      const holdModifierLabel = hold !== null ? formatModifierLabel(hold.modifier) : '';
+      const holdTriggerLabel = hold !== null ? formatTriggerLabel(hold.triggerCode, command?.keys) : '';
+
+      const select = (id) => {
+        setError('');
+        try {
+          if (id !== currentId) {
+            recentTracker.touch(id);
+            openSession(id);
+          }
+          store.close();
+        } catch (reason) {
+          console.error('Session switcher: open failed', reason);
+          store.disarmHold();
+          setError(t('openFailed'));
+        }
+      };
+
+      navStateRef.current = { visibleRows, activeIndex, activeRow, select };
 
       useEffect(() => {
         const previous = document.activeElement;
-        inputRef.current?.focus();
+        if (initialHold !== null) {
+          if (typeof window.focus === 'function') window.focus();
+          dialogRef.current?.focus({ preventScroll: true });
+        } else {
+          inputRef.current?.focus();
+        }
         const closeOnBlur = () => store.close();
         window.addEventListener('blur', closeOnBlur);
         return () => {
           window.removeEventListener('blur', closeOnBlur);
           if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
         };
-      }, [store]);
+      }, [store, initialHold]);
+
+      useEffect(() => store.setCommitHandler(() => {
+        const currentState = navStateRef.current;
+        if (currentState?.activeRow !== undefined) currentState.select(currentState.activeRow.id);
+        else store.close();
+      }), [store]);
+
+      useEffect(() => {
+        const delta = snapshot.stepOffset - consumedOffsetRef.current;
+        if (delta === 0) return;
+        consumedOffsetRef.current = snapshot.stepOffset;
+        const currentState = navStateRef.current;
+        if (!currentState || currentState.visibleRows.length === 0) return;
+        const len = currentState.visibleRows.length;
+        const base = currentState.activeIndex < 0 ? 0 : currentState.activeIndex;
+        const next = ((base + delta) % len + len) % len;
+        setActiveId(currentState.visibleRows[next].id);
+      }, [snapshot.stepOffset]);
 
       useEffect(() => {
         if (effectiveActiveId === undefined) return;
         rowRefs.current.get(effectiveActiveId)?.scrollIntoView({ block: 'nearest' });
       }, [effectiveActiveId]);
-
-      const select = (id) => {
-        setError('');
-        try {
-          if (id !== currentId) openSession(id);
-          store.close();
-        } catch (reason) {
-          console.error('Session switcher: open failed', reason);
-          setError(t('openFailed'));
-        }
-      };
 
       const onKeyDown = (event) => {
         if (event.nativeEvent?.isComposing) return;
@@ -226,12 +678,13 @@ window.__ModuleLoader__.load({
           setActiveId(visibleRows[visibleRows.length - 1].id);
           return;
         }
-        if (event.key === 'Enter' && event.target === inputRef.current && activeRow !== undefined) {
+        if (event.key === 'Enter' && (event.target === inputRef.current || event.target === dialogRef.current) && activeRow !== undefined) {
           event.preventDefault();
           select(activeRow.id);
           return;
         }
         if (event.key === 'Tab') {
+          if (hold !== null && hold.triggerCode === 'Tab') return;
           const focusable = dialogRef.current?.querySelectorAll('input, button:not([disabled]):not([tabindex="-1"])');
           if (focusable === undefined || focusable.length === 0) return;
           const first = focusable[0];
@@ -248,9 +701,12 @@ window.__ModuleLoader__.load({
 
       let body;
       if (sessions.phase === 'pending') {
-        body = h('div', { className: 'dsh-ss-empty', role: 'status' }, t('loading'));
+        body = h('div', { className: 'dsh-ss-empty', role: 'status' },
+          h('span', { className: 'dsh-ss-spinner', 'aria-hidden': true }),
+          h('div', { className: 'dsh-ss-empty-title' }, t('loading')));
       } else if (visibleRows.length === 0) {
         body = h('div', { className: 'dsh-ss-empty', role: 'status' },
+          h('span', { className: 'dsh-ss-empty-icon' }, normalizedQuery === '' ? h(SessionIcon) : h(SearchIcon)),
           h('div', { className: 'dsh-ss-empty-title' }, normalizedQuery === '' ? t('empty') : t('noMatch')),
           h('div', { className: 'dsh-ss-empty-hint' }, normalizedQuery === '' ? t('emptyHint') : t('noMatchHint')));
       } else {
@@ -268,7 +724,7 @@ window.__ModuleLoader__.load({
                 if (node === null) rowRefs.current.delete(row.id);
                 else rowRefs.current.set(row.id, node);
               },
-              className: `dsh-ss-row${active ? ' dsh-ss-row-active' : ''}`,
+              className: `dsh-ss-row${active ? ' dsh-ss-row-active' : ''}${current ? ' dsh-ss-row-current' : ''}`,
               'aria-selected': active,
               tabIndex: -1,
               onMouseDown: event => event.preventDefault(),
@@ -278,15 +734,27 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dsh-ss-avatar' }, h(SessionIcon)),
             h('span', { className: 'dsh-ss-row-body' },
               h('span', { className: 'dsh-ss-title-line' },
-                h('span', { className: 'dsh-ss-row-title' }, row.displayTitle),
+                h('span', { className: 'dsh-ss-row-title' },
+                  h(HighlightText, { text: row.displayTitle, query: normalizedQuery })),
                 current && h('span', { className: 'dsh-ss-current' }, h(CheckIcon), t('current'))),
-              h('span', { className: 'dsh-ss-row-meta', title: row.cwd || row.workspaceLabel }, row.workspaceLabel)),
+              h('span', { className: 'dsh-ss-row-meta', title: row.cwd || row.workspaceLabel },
+                h(FolderIcon),
+                h('span', { className: 'dsh-ss-row-meta-text' },
+                  h(HighlightText, { text: row.workspaceLabel, query: normalizedQuery })))),
             h('span', { className: 'dsh-ss-row-trailing' },
               status !== null && h('span', { className: `dsh-ss-status dsh-ss-status-${status.kind}` },
                 h('span', { className: 'dsh-ss-dot', 'aria-hidden': true }), status.label),
-              h('span', { className: 'dsh-ss-time' }, formatTime(row.updatedAt))));
+              h('span', { className: 'dsh-ss-time' }, formatTime(row.updatedAt)),
+              h('span', { className: 'dsh-ss-enter', 'aria-hidden': true }, h(ReturnIcon))));
           }));
       }
+
+      const dialogStyle = {
+        '--dsh-ss-panel-opacity': `${prefs.panelOpacity}%`,
+        '--dsh-ss-dialog-backdrop': prefs.blurStrength > 0
+          ? `blur(${prefs.blurStrength}px) saturate(1.25)`
+          : 'none',
+      };
 
       return h('div', {
         className: 'dsh-ss-mask',
@@ -299,19 +767,17 @@ window.__ModuleLoader__.load({
       h('section', {
         ref: dialogRef,
         className: 'dsh-ss-dialog',
+        style: dialogStyle,
         role: 'dialog',
+        tabIndex: -1,
         'aria-modal': true,
         'data-shortcut-modal': 'session-switcher',
         'aria-labelledby': 'dsh-ss-title',
         onKeyDown,
       },
-      h('header', { className: 'dsh-ss-header' },
-        h('div', { className: 'dsh-ss-heading' },
-          h('h2', { id: 'dsh-ss-title' }, t('command')),
-          shortcutText !== '' && h('kbd', { className: 'dsh-ss-shortcut', 'aria-label': shortcutText }, shortcutText)),
-        h('button', { type: 'button', className: 'dsh-ss-icon-button', onClick: () => store.close(), 'aria-label': t('close'), title: t('close') }, h(CloseIcon))),
+      h('h2', { id: 'dsh-ss-title', className: 'dsh-ss-sr-only' }, t('command')),
       h('div', { className: 'dsh-ss-search' },
-        h(SearchIcon),
+        h('span', { className: 'dsh-ss-search-icon' }, h(SearchIcon)),
         h('input', {
           ref: inputRef,
           className: 'dsh-ss-input',
@@ -324,38 +790,77 @@ window.__ModuleLoader__.load({
           'aria-activedescendant': activeIndex >= 0 ? `dsh-ss-option-${activeIndex}` : undefined,
           placeholder: t('search'),
           'aria-label': t('search'),
+          onMouseDown: () => store.disarmHold(),
           onChange: event => {
+            store.disarmHold();
             setQuery(event.currentTarget.value);
             setError('');
           },
         }),
-        query !== '' && h('button', {
-          type: 'button',
-          className: 'dsh-ss-icon-button dsh-ss-clear',
-          onClick: () => {
-            setQuery('');
-            inputRef.current?.focus();
-          },
-          'aria-label': t('clear'),
-          title: t('clear'),
-        }, h(CloseIcon))),
+        h('div', { className: 'dsh-ss-search-actions' },
+          query !== ''
+            ? h('button', {
+              type: 'button',
+              className: 'dsh-ss-icon-button dsh-ss-clear',
+              onClick: () => {
+                store.disarmHold();
+                setQuery('');
+                inputRef.current?.focus();
+              },
+              'aria-label': t('clear'),
+              title: t('clear'),
+            }, h(ClearCircleIcon))
+            : shortcutText !== '' && h('kbd', { className: 'dsh-ss-shortcut', 'aria-label': shortcutText }, shortcutText),
+          (query !== '' || shortcutText !== '') && h('span', { className: 'dsh-ss-divider', 'aria-hidden': true }),
+          h('button', {
+            type: 'button',
+            className: 'dsh-ss-icon-button dsh-ss-close',
+            onClick: () => store.close(),
+            'aria-label': t('close'),
+            title: t('close'),
+          }, h(CloseIcon)))),
       error !== '' && h('div', { className: 'dsh-ss-error', role: 'alert' }, error),
       body,
       h('footer', { className: 'dsh-ss-footer' },
         h('span', { className: 'dsh-ss-count' }, t('sessions', { count: visibleRows.length })),
-        h('span', { className: 'dsh-ss-hints' },
-          h('span', null, h('kbd', null, '↑↓'), t('navigate')),
-          h('span', null, h('kbd', null, '↵'), t('open')),
-          h('span', null, h('kbd', null, 'esc'), t('esc'))))));
+        hold !== null
+          ? h('span', { className: 'dsh-ss-hints' },
+            holdTriggerLabel !== '' && h('span', null, h('kbd', null, holdTriggerLabel), t('cycle')),
+            h('span', null, t('release', { key: holdModifierLabel })),
+            h('span', null, h('kbd', null, 'esc'), t('cancel')))
+          : h('span', { className: 'dsh-ss-hints' },
+            h('span', null, h('kbd', null, '↑↓'), t('navigate')),
+            h('span', null, h('kbd', null, '↵'), t('open')),
+            h('span', null, h('kbd', null, 'esc'), t('esc'))))));
     }
 
     function Switcher(props) {
       const snapshot = useSyncExternalStore(props.store.subscribe, props.store.getSnapshot);
+      const currentId = props.useSessions(value => {
+        for (const row of Object.values(value.byId)) {
+          if ((row.retainedBy.mainView ?? 0) > 0) return row.id;
+        }
+        return undefined;
+      });
+      useEffect(() => {
+        if (currentId !== undefined) props.recentTracker.touch(currentId);
+      }, [currentId, props.recentTracker]);
       if (!snapshot.open) return null;
-      return h(SessionDialog, { ...props, key: snapshot.sequence });
+      return h(SessionDialog, { ...props, snapshot, key: snapshot.sequence });
     }
 
     const CSS = `
+      .dsh-ss-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
       .dsh-ss-mask {
         position: absolute;
         inset: 0;
@@ -363,81 +868,57 @@ window.__ModuleLoader__.load({
         align-items: flex-start;
         justify-content: center;
         box-sizing: border-box;
-        padding: max(24px, var(--dsh-frame-overlay-top, 24px)) 20px 24px;
+        padding: max(calc(var(--dsh-frame-overlay-top, 0px) + 16px), clamp(44px, 13vh, 108px)) 16px 24px;
         background: var(--dsw-alias-bg-mask-1);
-        backdrop-filter: var(--dsw-mask-blur);
+        background: color-mix(in srgb, var(--dsw-alias-bg-mask-1) 65%, transparent);
         color: var(--dsw-alias-label-primary);
         font-family: inherit;
         -webkit-app-region: no-drag;
+        animation: dsh-ss-fade-in 120ms ease-out;
       }
       .dsh-ss-dialog {
         display: flex;
         flex-direction: column;
-        width: min(680px, 100%);
-        max-height: 100%;
+        width: min(560px, 100%);
+        max-height: min(492px, 100%);
         min-height: 0;
         overflow: hidden;
         box-sizing: border-box;
-        border: 0.5px solid var(--dsw-alias-border-l3);
-        border-radius: var(--dsw-radius-lg);
+        outline: none;
+        border: 1px solid var(--dsw-alias-border-l3);
+        border-radius: 14px;
         background: var(--dsw-alias-bg-base);
-        box-shadow: 0 18px 60px var(--dsw-alias-bg-mask-1);
-      }
-      .dsh-ss-header {
-        flex: none;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 18px 18px 12px 20px;
-      }
-      .dsh-ss-heading { display: flex; align-items: center; min-width: 0; gap: 12px; }
-      .dsh-ss-heading h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
-      .dsh-ss-shortcut {
-        flex: none;
-        padding: 2px 7px;
-        border: 0.5px solid var(--dsw-alias-border-l3);
-        border-radius: var(--dsw-radius-sm);
-        color: var(--dsw-alias-label-tertiary);
-        font-family: inherit;
-        font-size: 11px;
-        font-weight: 400;
-        white-space: nowrap;
-      }
-      .dsh-ss-icon-button {
-        flex: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        border: none;
-        border-radius: var(--dsw-radius-sm);
-        background: transparent;
-        color: var(--dsw-alias-label-secondary);
-        cursor: pointer;
-      }
-      .dsh-ss-icon-button:hover { background: var(--dsw-alias-interactive-bg-hover); }
-      .dsh-ss-icon-button:focus-visible, .dsh-ss-row:focus-visible {
-        outline: 2px solid var(--dsw-alias-state-business-primary);
-        outline-offset: -2px;
+        background: color-mix(in srgb, var(--dsw-alias-bg-base) var(--dsh-ss-panel-opacity, 88%), transparent);
+        backdrop-filter: var(--dsh-ss-dialog-backdrop, blur(16px) saturate(1.25));
+        -webkit-backdrop-filter: var(--dsh-ss-dialog-backdrop, blur(16px) saturate(1.25));
+        box-shadow:
+          0 24px 64px -12px rgba(0, 0, 0, 0.28),
+          0 8px 24px -8px rgba(0, 0, 0, 0.14),
+          inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
+        animation: dsh-ss-dialog-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
       }
       .dsh-ss-search {
         flex: none;
         display: flex;
         align-items: center;
-        gap: 10px;
-        height: 44px;
-        margin: 0 16px 12px;
-        padding: 0 10px 0 13px;
+        gap: 11px;
+        height: 52px;
+        padding: 0 12px 0 18px;
         box-sizing: border-box;
-        border: 0.5px solid var(--dsw-alias-border-l4);
-        border-radius: var(--dsw-radius-md);
-        background: var(--dsw-alias-interactive-bg-hover);
+        border-bottom: 0.5px solid var(--dsw-alias-border-l3);
         color: var(--dsw-alias-label-tertiary);
       }
-      .dsh-ss-search:focus-within { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-ss-search-icon {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--dsw-alias-label-tertiary);
+        transition: color 120ms ease;
+      }
+      .dsh-ss-search:focus-within .dsh-ss-search-icon {
+        color: var(--dsw-alias-label-secondary);
+      }
       .dsh-ss-input {
         flex: 1;
         min-width: 0;
@@ -448,153 +929,1214 @@ window.__ModuleLoader__.load({
         background: transparent;
         color: var(--dsw-alias-label-primary);
         font-family: inherit;
-        font-size: 14px;
+        font-size: 14.5px;
         line-height: 20px;
+        letter-spacing: -0.01em;
       }
-      .dsh-ss-input::placeholder { color: var(--dsw-alias-label-tertiary); }
-      .dsh-ss-clear { width: 24px; height: 24px; }
+      .dsh-ss-input::placeholder {
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .dsh-ss-search-actions {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dsh-ss-divider {
+        width: 1px;
+        height: 14px;
+        background: var(--dsw-alias-border-l3);
+        opacity: 0.7;
+      }
+      .dsh-ss-shortcut {
+        flex: none;
+        padding: 2px 6px;
+        border: 0.5px solid var(--dsw-alias-border-l3);
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 70%, transparent);
+        color: var(--dsw-alias-label-tertiary);
+        font-family: inherit;
+        font-size: 10.5px;
+        line-height: 15px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      .dsh-ss-icon-button {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--dsw-alias-label-tertiary);
+        cursor: pointer;
+        transition: background-color 110ms ease, color 110ms ease;
+      }
+      .dsh-ss-icon-button:hover {
+        background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-icon-button:focus-visible, .dsh-ss-row:focus-visible {
+        outline: 2px solid var(--dsw-alias-state-business-primary);
+        outline-offset: -2px;
+      }
       .dsh-ss-error {
         flex: none;
-        margin: 0 16px 10px;
+        margin: 8px 12px 0;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: var(--dsw-alias-interactive-bg-hover);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
         color: var(--dsw-alias-state-business-primary);
         font-size: 12px;
+        line-height: 17px;
       }
       .dsh-ss-list {
         flex: 1;
-        min-height: 80px;
+        min-height: 76px;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 0 8px 8px;
-        scrollbar-gutter: stable;
+        padding: 6px 8px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--dsw-alias-border-l3) transparent;
+      }
+      .dsh-ss-list::-webkit-scrollbar { width: 6px; }
+      .dsh-ss-list::-webkit-scrollbar-track { background: transparent; }
+      .dsh-ss-list::-webkit-scrollbar-thumb {
+        border-radius: 99px;
+        background: var(--dsw-alias-border-l3);
       }
       .dsh-ss-row {
+        position: relative;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 11px;
         width: 100%;
-        min-height: 64px;
-        margin: 2px 0;
-        padding: 9px 12px;
+        min-height: 52px;
+        margin: 1px 0;
+        padding: 7px 10px 7px 13px;
         box-sizing: border-box;
         border: none;
-        border-radius: var(--dsw-radius-md);
+        border-radius: 10px;
         background: transparent;
         color: var(--dsw-alias-label-primary);
         font-family: inherit;
         text-align: left;
         cursor: pointer;
+        transition: background-color 80ms ease;
+      }
+      .dsh-ss-row::before {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 50%;
+        width: 2.5px;
+        height: 20px;
+        border-radius: 99px;
+        background: var(--dsw-alias-state-business-primary);
+        opacity: 0;
+        transform: translateY(-50%) scaleY(0.5);
+        transition: opacity 100ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
       }
       .dsh-ss-row-active {
         background: var(--dsw-alias-interactive-bg-hover);
-        box-shadow: inset 2px 0 var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-row-active::before {
+        opacity: 1;
+        transform: translateY(-50%) scaleY(1);
       }
       .dsh-ss-avatar {
         flex: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
-        border-radius: var(--dsw-radius-md);
-        background: var(--dsw-alias-interactive-bg-hover);
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 70%, transparent);
         color: var(--dsw-alias-label-secondary);
+        transition: background-color 100ms ease, color 100ms ease;
       }
-      .dsh-ss-row-active .dsh-ss-avatar { color: var(--dsw-alias-state-business-primary); }
-      .dsh-ss-row-body { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: 4px; }
-      .dsh-ss-title-line { display: flex; align-items: center; min-width: 0; gap: 8px; }
+      .dsh-ss-row-current .dsh-ss-avatar,
+      .dsh-ss-row-active .dsh-ss-avatar {
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-row-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 2px;
+      }
+      .dsh-ss-title-line {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 7px;
+      }
       .dsh-ss-row-title {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 13.5px;
+        line-height: 19px;
         font-weight: 500;
+        letter-spacing: -0.005em;
+      }
+      .dsh-ss-match {
+        padding: 0 1.5px;
+        border-radius: 3px;
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+        font-weight: 600;
       }
       .dsh-ss-current {
         flex: none;
         display: inline-flex;
         align-items: center;
-        gap: 2px;
+        gap: 2.5px;
+        padding: 1px 6px 1px 5px;
+        border-radius: 99px;
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
         color: var(--dsw-alias-state-business-primary);
-        font-size: 11px;
-        line-height: 16px;
+        font-size: 10.5px;
+        line-height: 15px;
+        font-weight: 500;
       }
       .dsh-ss-row-meta {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11.5px;
+        line-height: 16px;
+      }
+      .dsh-ss-row-meta svg {
+        flex: none;
+        opacity: 0.72;
+      }
+      .dsh-ss-row-meta-text {
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--dsw-alias-label-tertiary);
-        font-size: 12px;
-        line-height: 17px;
       }
       .dsh-ss-row-trailing {
         flex: none;
         display: flex;
-        align-items: flex-end;
-        flex-direction: column;
-        gap: 5px;
-        max-width: 130px;
+        align-items: center;
+        gap: 8px;
         color: var(--dsw-alias-label-tertiary);
       }
-      .dsh-ss-status { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; line-height: 15px; }
-      .dsh-ss-status-running, .dsh-ss-status-waiting { color: var(--dsw-alias-state-business-primary); }
-      .dsh-ss-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-      .dsh-ss-status-running .dsh-ss-dot { animation: dsh-ss-pulse 1.5s ease-in-out infinite; }
-      .dsh-ss-time { font-size: 11px; line-height: 15px; white-space: nowrap; }
+      .dsh-ss-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 7px;
+        border-radius: 99px;
+        font-size: 10.5px;
+        line-height: 15px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .dsh-ss-status-running {
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-status-waiting {
+        background: color-mix(in srgb, var(--dsw-alias-state-warning, #e59326) 14%, transparent);
+        color: var(--dsw-alias-state-warning, #d98218);
+      }
+      .dsh-ss-status-done {
+        background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-dot {
+        width: 5.5px;
+        height: 5.5px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .dsh-ss-status-running .dsh-ss-dot {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent);
+        animation: dsh-ss-pulse 1.6s ease-in-out infinite;
+      }
+      .dsh-ss-time {
+        font-size: 11px;
+        line-height: 16px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .dsh-ss-enter {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        color: var(--dsw-alias-label-secondary);
+        opacity: 0;
+        transform: translateX(-3px);
+        transition: opacity 100ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .dsh-ss-row-active .dsh-ss-enter {
+        opacity: 0.78;
+        transform: translateX(0);
+      }
       .dsh-ss-empty {
         flex: 1;
-        min-height: 150px;
+        min-height: 168px;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        gap: 8px;
-        padding: 32px;
+        gap: 6px;
+        padding: 32px 24px;
         box-sizing: border-box;
         color: var(--dsw-alias-label-tertiary);
         text-align: center;
-        font-size: 13px;
+        font-size: 12.5px;
       }
-      .dsh-ss-empty-title { color: var(--dsw-alias-label-secondary); font-size: 14px; }
-      .dsh-ss-empty-hint { max-width: 340px; line-height: 20px; }
+      .dsh-ss-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        margin-bottom: 4px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 80%, transparent);
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-spinner {
+        width: 18px;
+        height: 18px;
+        margin-bottom: 4px;
+        border: 2px solid var(--dsw-alias-border-l3);
+        border-top-color: var(--dsw-alias-state-business-primary);
+        border-radius: 50%;
+        animation: dsh-ss-spin 700ms linear infinite;
+      }
+      .dsh-ss-empty-title {
+        color: var(--dsw-alias-label-secondary);
+        font-size: 13.5px;
+        font-weight: 500;
+      }
+      .dsh-ss-empty-hint {
+        max-width: 320px;
+        line-height: 19px;
+      }
       .dsh-ss-footer {
         flex: none;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        min-height: 42px;
-        padding: 8px 18px;
+        min-height: 36px;
+        padding: 6px 16px;
         box-sizing: border-box;
         border-top: 0.5px solid var(--dsw-alias-border-l3);
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 40%, transparent);
         color: var(--dsw-alias-label-tertiary);
         font-size: 11px;
       }
-      .dsh-ss-count { flex: none; }
-      .dsh-ss-hints { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
-      .dsh-ss-hints > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+      .dsh-ss-count {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .dsh-ss-hints {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+      }
+      .dsh-ss-hints > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
       .dsh-ss-hints kbd {
-        min-width: 18px;
-        padding: 1px 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 19px;
+        height: 18px;
+        padding: 0 5px;
         box-sizing: border-box;
         border: 0.5px solid var(--dsw-alias-border-l3);
-        border-radius: var(--dsw-radius-sm);
+        border-radius: 5px;
+        background: var(--dsw-alias-bg-base);
+        box-shadow: 0 1px 0 var(--dsw-alias-border-l3);
         color: var(--dsw-alias-label-secondary);
         font-family: inherit;
-        text-align: center;
+        font-size: 10.5px;
+        line-height: 1;
       }
-      @keyframes dsh-ss-pulse { 50% { opacity: 0.35; } }
+      @keyframes dsh-ss-fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes dsh-ss-dialog-in {
+        from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+        to { opacity: 1; transform: none; }
+      }
+      @keyframes dsh-ss-pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+      @keyframes dsh-ss-spin {
+        to { transform: rotate(360deg); }
+      }
       @media (max-width: 560px) {
-        .dsh-ss-mask { padding-inline: 10px; }
-        .dsh-ss-row-trailing { max-width: 70px; }
-        .dsh-ss-status { font-size: 10px; }
-        .dsh-ss-time { display: none; }
+        .dsh-ss-mask {
+          padding: max(12px, var(--dsh-frame-overlay-top, 12px)) 10px 12px;
+        }
+        .dsh-ss-dialog {
+          max-height: 100%;
+          border-radius: 12px;
+        }
+        .dsh-ss-search {
+          height: 48px;
+          padding: 0 10px 0 14px;
+        }
+        .dsh-ss-time,
+        .dsh-ss-enter,
+        .dsh-ss-shortcut,
+        .dsh-ss-divider,
         .dsh-ss-hints > span:first-child { display: none; }
-        .dsh-ss-shortcut { display: none; }
       }
-      @media (pointer: coarse) { .dsh-ss-input { font-size: 16px; } }
-      @media (prefers-reduced-motion: reduce) { .dsh-ss-status-running .dsh-ss-dot { animation: none; } }
+      @media (pointer: coarse) {
+        .dsh-ss-input { font-size: 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dsh-ss-mask,
+        .dsh-ss-dialog,
+        .dsh-ss-status-running .dsh-ss-dot,
+        .dsh-ss-spinner { animation: none; }
+        .dsh-ss-row,
+        .dsh-ss-row::before,
+        .dsh-ss-avatar,
+        .dsh-ss-enter,
+        .dsh-ss-icon-button,
+        .dsh-ss-search-icon { transition: none; }
+      }
+    `;
+
+    function SettingsNavIcon(props) {
+      const size = props?.size ?? 16;
+      return h('svg', { width: size, height: size, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M4 4.5h9.5A2.5 2.5 0 0 1 16 7v4.5A2.5 2.5 0 0 1 13.5 14H8.5L5.5 16.5V14H4a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinejoin: 'round',
+        }),
+        h('path', {
+          d: 'M12.5 16.5H16a2 2 0 0 0 2-2V9.5',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+        }),
+        h('path', {
+          d: 'M5.75 8h6.5M5.75 10.75h4',
+          stroke: 'currentColor',
+          strokeWidth: 1.4,
+          strokeLinecap: 'round',
+        }));
+    }
+
+    function issueMessage(issue, t) {
+      if (issue === 'reserved') return t('shortcutReserved');
+      if (issue === 'unsupported-browser') return t('shortcutUnsupportedBrowser');
+      if (issue === 'modifier-required') return t('shortcutNeedOneModifier');
+      return t('shortcutUnsupportedKey');
+    }
+
+    function saveFailureMessage(result, allCommands, t) {
+      if (result.issue) return issueMessage(result.issue, t);
+      if (result.status === 'conflict') {
+        const names = (result.conflicts ?? [])
+          .map(id => allCommands.find(row => row.id === id)?.label ?? id)
+          .join(', ');
+        return t('shortcutConflict', { commands: names });
+      }
+      if (result.status === 'stale') return t('shortcutStale');
+      if (result.status === 'not-ready') return t('shortcutNotReady');
+      if (result.status === 'unreadable') return t('shortcutUnreadable');
+      return t('shortcutWriteFailed');
+    }
+
+    function SettingsSection(props) {
+      const { preferences, shortcutApi, t } = props;
+      const prefs = useSyncExternalStore(preferences.subscribe, preferences.getSnapshot);
+      const catalog = useSyncExternalStore(shortcutApi.catalog.subscribe, shortcutApi.catalog.getSnapshot);
+      const fixedCatalog = useSyncExternalStore(shortcutApi.fixedCatalog.subscribe, shortcutApi.fixedCatalog.getSnapshot);
+      const config = useSyncExternalStore(shortcutApi.config.subscribe, shortcutApi.config.getSnapshot);
+
+      const [isRecording, setIsRecording] = useState(false);
+      const [previewModifier, setPreviewModifier] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [feedback, setFeedback] = useState(null);
+      const latestRef = useRef(null);
+      const mountedRef = useRef(true);
+
+      const entry = catalog.find(row => row.id === COMMAND_ID);
+      const binding = entry?.binding ?? null;
+      const keys = entry?.keys ?? [];
+      const shortcutText = keys.join(' ');
+      const isSingleModBinding = binding !== null
+        && binding.secondCode === undefined
+        && Array.isArray(binding.modifiers)
+        && binding.modifiers.length === 1;
+      const modLabel = isSingleModBinding
+        ? formatModifierLabel(binding.modifiers[0], shortcutApi.platform)
+        : '';
+      const triggerLabel = isSingleModBinding
+        ? formatTriggerLabel(binding.code, keys)
+        : '';
+
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+      }, []);
+
+      const applyEdit = async (operation, successKey) => {
+        if (busy) return;
+        const currentConfig = shortcutApi.config.getSnapshot();
+        if (currentConfig.status !== 'ready') {
+          setFeedback({
+            kind: 'error',
+            text: currentConfig.status === 'loading' ? t('shortcutNotReady') : t('shortcutUnreadable'),
+          });
+          return;
+        }
+        setBusy(true);
+        try {
+          const result = await shortcutApi.edit(operation, currentConfig.revision);
+          if (!mountedRef.current) return;
+          if (result.status === 'saved') {
+            setIsRecording(false);
+            setPreviewModifier(null);
+            setFeedback({ kind: 'success', text: t(successKey) });
+          } else {
+            const allCommands = [
+              ...shortcutApi.catalog.getSnapshot(),
+              ...shortcutApi.fixedCatalog.getSnapshot(),
+            ];
+            setFeedback({ kind: 'error', text: saveFailureMessage(result, allCommands, t) });
+          }
+        } catch (reason) {
+          console.error('Session switcher: shortcut edit failed', reason);
+          if (mountedRef.current) {
+            setFeedback({ kind: 'error', text: t('shortcutWriteFailed') });
+          }
+        } finally {
+          if (mountedRef.current) setBusy(false);
+        }
+      };
+
+      latestRef.current = { catalog, fixedCatalog, config, busy, applyEdit, t };
+
+      useEffect(() => {
+        if (!isRecording) return undefined;
+        let disposed = false;
+        void Promise.resolve(shortcutApi.recording(true)).catch(() => {});
+
+        const stop = () => {
+          if (disposed) return;
+          setIsRecording(false);
+          setPreviewModifier(null);
+        };
+
+        const onKeyDown = (event) => {
+          if (event.isComposing || event.key === 'Dead' || event.getModifierState?.('AltGraph')) return;
+          if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            stop();
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          const state = latestRef.current;
+          if (!state || state.busy || event.repeat) return;
+
+          const modKey = modifierFromEventKey(event);
+          const mods = getPressedModifiersFromEvent(event);
+          if (modKey !== null) {
+            if (mods.length === 1) {
+              setPreviewModifier(mods[0]);
+              setFeedback(null);
+            } else if (mods.length > 1) {
+              setPreviewModifier(null);
+              setFeedback({ kind: 'error', text: state.t('shortcutTooManyModifiers') });
+            }
+            return;
+          }
+
+          setPreviewModifier(null);
+          if (mods.length === 0) {
+            setFeedback({ kind: 'error', text: state.t('shortcutNeedOneModifier') });
+            return;
+          }
+          if (mods.length > 1) {
+            setFeedback({ kind: 'error', text: state.t('shortcutTooManyModifiers') });
+            return;
+          }
+
+          const candidate = { code: event.code, modifiers: [mods[0]] };
+          let described;
+          try {
+            described = shortcutApi.describeBinding(candidate);
+          } catch (_error) {
+            setFeedback({ kind: 'error', text: state.t('shortcutUnsupportedKey') });
+            return;
+          }
+          if (described.issue !== null) {
+            setFeedback({ kind: 'error', text: issueMessage(described.issue, state.t) });
+            return;
+          }
+          const allCommands = [...state.catalog, ...state.fixedCatalog];
+          const conflictNames = described.conflicts
+            .filter(id => id !== COMMAND_ID)
+            .map(id => allCommands.find(row => row.id === id)?.label ?? id);
+          if (conflictNames.length > 0) {
+            setFeedback({ kind: 'error', text: state.t('shortcutConflict', { commands: conflictNames.join(', ') }) });
+            return;
+          }
+          void state.applyEdit({ type: 'set', id: COMMAND_ID, binding: candidate }, 'shortcutSaved');
+        };
+
+        const onKeyUp = (event) => {
+          const mods = getPressedModifiersFromEvent(event);
+          setPreviewModifier(mods.length === 1 ? mods[0] : null);
+        };
+
+        window.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('keyup', onKeyUp, true);
+        window.addEventListener('blur', stop);
+        return () => {
+          disposed = true;
+          window.removeEventListener('keydown', onKeyDown, true);
+          window.removeEventListener('keyup', onKeyUp, true);
+          window.removeEventListener('blur', stop);
+          void Promise.resolve(shortcutApi.recording(false)).catch(() => {});
+        };
+      }, [isRecording, shortcutApi]);
+
+      const previewLabel = previewModifier !== null
+        ? `${formatModifierLabel(previewModifier, shortcutApi.platform)} + …`
+        : t('shortcutRecording');
+
+      return h('div', { className: 'dsh-ss-settings' },
+        h('style', null, SETTINGS_CSS),
+        h('div', { className: 'dsh-ss-settings-head' },
+          h('div', { className: 'dsh-ss-settings-title' }, t('settingsNav')),
+          h('div', { className: 'dsh-ss-settings-desc' }, t('settingsDescription'))),
+
+        h('div', { className: 'dsh-ss-settings-row' },
+          h('div', { className: 'dsh-ss-settings-info' },
+            h('div', { className: 'dsh-ss-settings-label' }, t('shortcutTitle')),
+            h('div', { className: 'dsh-ss-settings-hint' }, t('shortcutHint')),
+            feedback !== null && h('div', {
+              className: `dsh-ss-settings-feedback dsh-ss-settings-feedback-${feedback.kind}`,
+              role: feedback.kind === 'error' ? 'alert' : 'status',
+            }, feedback.text)),
+          h('div', { className: 'dsh-ss-settings-control' },
+            isRecording
+              ? h('div', { className: 'dsh-ss-recorder-group' },
+                h('div', { className: 'dsh-ss-recorder-active', role: 'status' },
+                  h('span', { className: 'dsh-ss-recorder-dot', 'aria-hidden': true }),
+                  h('span', null, previewLabel)),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-ss-btn dsh-ss-btn-ghost',
+                  disabled: busy,
+                  onClick: () => {
+                    setIsRecording(false);
+                    setPreviewModifier(null);
+                  },
+                }, t('shortcutCancel')))
+              : h('div', { className: 'dsh-ss-recorder-group' },
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-ss-shortcut-trigger',
+                  disabled: busy || config.status !== 'ready',
+                  onClick: () => {
+                    setFeedback(null);
+                    setPreviewModifier(null);
+                    setIsRecording(true);
+                  },
+                  title: t('shortcutRecord'),
+                },
+                keys.length > 0
+                  ? h('span', { className: 'dsh-ss-keycaps' },
+                    keys.map((key, index) => h('kbd', { key: `${key}-${index}`, className: 'dsh-ss-keycap' }, key)))
+                  : h('span', { className: 'dsh-ss-unbound' }, t('shortcutUnbound')),
+                h('span', { className: 'dsh-ss-edit-tag' }, t('shortcutRecord'))),
+                entry?.modified && h('button', {
+                  type: 'button',
+                  className: 'dsh-ss-btn dsh-ss-btn-ghost',
+                  disabled: busy,
+                  onClick: () => {
+                    setFeedback(null);
+                    void applyEdit({ type: 'reset', id: COMMAND_ID }, 'shortcutResetDone');
+                  },
+                }, t('shortcutReset'))))),
+
+        HOLD_TO_SWITCH_FEATURE && h('div', { className: 'dsh-ss-settings-row' },
+          h('div', { className: 'dsh-ss-settings-info' },
+            h('div', { className: 'dsh-ss-settings-label' }, t('holdTitle')),
+            h('div', { className: 'dsh-ss-settings-hint' }, t('holdHint')),
+            prefs.holdToSwitch && !isSingleModBinding && h('div', {
+              className: 'dsh-ss-settings-note',
+            }, t('holdSingleModNotice'))),
+          h('div', { className: 'dsh-ss-settings-control' },
+            h('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': prefs.holdToSwitch,
+              'aria-label': t('holdTitle'),
+              className: `dsh-ss-switch${prefs.holdToSwitch ? ' dsh-ss-switch-on' : ''}`,
+              onClick: () => preferences.setHoldToSwitch(!prefs.holdToSwitch),
+            }, h('span', { className: 'dsh-ss-switch-thumb', 'aria-hidden': true })))),
+
+        h('div', { className: 'dsh-ss-settings-row dsh-ss-settings-row-stack' },
+          h('div', { className: 'dsh-ss-settings-row-top' },
+            h('div', { className: 'dsh-ss-settings-info' },
+              h('div', { className: 'dsh-ss-settings-label' }, t('appearanceTitle')),
+              h('div', { className: 'dsh-ss-settings-hint' }, t('appearanceHint'))),
+            (prefs.panelOpacity !== DEFAULT_PREFS.panelOpacity || prefs.blurStrength !== DEFAULT_PREFS.blurStrength)
+              && h('button', {
+                type: 'button',
+                className: 'dsh-ss-btn dsh-ss-btn-ghost',
+                onClick: () => preferences.resetAppearance(),
+              }, t('appearanceReset'))),
+          h('div', { className: 'dsh-ss-sliders' },
+            h('label', { className: 'dsh-ss-slider-item' },
+              h('span', { className: 'dsh-ss-slider-head' },
+                h('span', { className: 'dsh-ss-slider-name' }, t('opacityLabel')),
+                h('span', { className: 'dsh-ss-slider-val' }, `${prefs.panelOpacity}%`)),
+              h('input', {
+                type: 'range',
+                className: 'dsh-ss-range',
+                min: 40,
+                max: 100,
+                step: 1,
+                value: prefs.panelOpacity,
+                'aria-label': t('opacityLabel'),
+                style: { '--dsh-ss-progress': `${((prefs.panelOpacity - 40) / 60) * 100}%` },
+                onChange: event => preferences.setPanelOpacity(event.currentTarget.value),
+              })),
+            h('label', { className: 'dsh-ss-slider-item' },
+              h('span', { className: 'dsh-ss-slider-head' },
+                h('span', { className: 'dsh-ss-slider-name' }, t('blurLabel')),
+                h('span', { className: 'dsh-ss-slider-val' }, prefs.blurStrength === 0 ? t('blurOff') : `${prefs.blurStrength}px`)),
+              h('input', {
+                type: 'range',
+                className: 'dsh-ss-range',
+                min: 0,
+                max: 40,
+                step: 1,
+                value: prefs.blurStrength,
+                'aria-label': t('blurLabel'),
+                style: { '--dsh-ss-progress': `${(prefs.blurStrength / 40) * 100}%` },
+                onChange: event => preferences.setBlurStrength(event.currentTarget.value),
+              }))),
+          h('div', { className: 'dsh-ss-glass-stage', 'aria-hidden': true },
+            h('div', { className: 'dsh-ss-glass-orb dsh-ss-glass-orb-1' }),
+            h('div', { className: 'dsh-ss-glass-orb dsh-ss-glass-orb-2' }),
+            h('div', { className: 'dsh-ss-glass-lines' },
+              h('span', { style: { width: '68%' } }),
+              h('span', { style: { width: '92%' } }),
+              h('span', { style: { width: '54%' } }),
+              h('span', { style: { width: '80%' } })),
+            h('div', {
+              className: 'dsh-ss-glass-card',
+              style: {
+                '--dsh-ss-panel-opacity': `${prefs.panelOpacity}%`,
+                '--dsh-ss-dialog-backdrop': prefs.blurStrength > 0
+                  ? `blur(${prefs.blurStrength}px) saturate(1.25)`
+                  : 'none',
+              },
+            },
+            h('span', { className: 'dsh-ss-glass-card-icon' }, h(SessionIcon)),
+            h('span', { className: 'dsh-ss-glass-card-text' },
+              h('span', { className: 'dsh-ss-glass-card-title' }, t('glassPreviewSample')),
+              h('span', { className: 'dsh-ss-glass-card-sub' }, t('glassPreviewSub'))),
+            h('span', { className: 'dsh-ss-glass-card-pill' }, `${prefs.panelOpacity}% · ${prefs.blurStrength}px`)))),
+
+        h('div', { className: 'dsh-ss-settings-preview' },
+          h('div', { className: 'dsh-ss-preview-title' }, t('previewTitle')),
+          HOLD_TO_SWITCH_FEATURE && prefs.holdToSwitch && isSingleModBinding
+            ? h('ul', { className: 'dsh-ss-preview-list' },
+              h('li', null, t('previewHoldLine1', { mod: modLabel, trigger: triggerLabel })),
+              h('li', null, t('previewHoldLine2', { mod: modLabel })),
+              h('li', null, t('previewHoldLine3')))
+            : h('ul', { className: 'dsh-ss-preview-list' },
+              h('li', null, t('previewSearchLine1', { shortcut: shortcutText || t('shortcutUnbound') })),
+              h('li', null, t('previewSearchLine2', { shortcut: shortcutText || t('shortcutUnbound') })))));
+    }
+
+    const SETTINGS_CSS = `
+      .dsh-ss-settings {
+        display: flex;
+        flex-direction: column;
+        color: var(--dsw-alias-label-primary);
+        font-family: inherit;
+      }
+      .dsh-ss-settings-head {
+        padding-bottom: 16px;
+        border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+      }
+      .dsh-ss-settings-title {
+        font-size: 15px;
+        line-height: 22px;
+        font-weight: 600;
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-settings-desc {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-settings-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 16px 0;
+        border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+      }
+      .dsh-ss-settings-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .dsh-ss-settings-label {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-settings-hint {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-settings-note {
+        margin-top: 8px;
+        padding: 6px 10px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--dsw-alias-state-warning, #e59326) 12%, transparent);
+        color: var(--dsw-alias-state-warning, #d98218);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .dsh-ss-settings-feedback {
+        margin-top: 8px;
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .dsh-ss-settings-feedback-error {
+        color: var(--dsw-alias-state-error, #e5484d);
+      }
+      .dsh-ss-settings-feedback-success {
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-settings-control {
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding-top: 1px;
+      }
+      .dsh-ss-recorder-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .dsh-ss-shortcut-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 32px;
+        padding: 0 10px;
+        box-sizing: border-box;
+        border: 0.5px solid var(--dsw-alias-border-l3);
+        border-radius: 8px;
+        background: var(--dsw-alias-bg-base);
+        color: var(--dsw-alias-label-primary);
+        font-family: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+      .dsh-ss-shortcut-trigger:hover:not(:disabled) {
+        border-color: var(--dsw-alias-state-business-primary);
+        background: var(--dsw-alias-interactive-bg-hover);
+      }
+      .dsh-ss-shortcut-trigger:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .dsh-ss-shortcut-trigger:focus-visible,
+      .dsh-ss-btn:focus-visible,
+      .dsh-ss-switch:focus-visible {
+        outline: 2px solid var(--dsw-alias-state-business-primary);
+        outline-offset: 2px;
+      }
+      .dsh-ss-keycaps {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .dsh-ss-keycap {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        box-sizing: border-box;
+        border: 0.5px solid var(--dsw-alias-border-l3);
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 65%, transparent);
+        box-shadow: 0 1px 0 var(--dsw-alias-border-l3);
+        color: var(--dsw-alias-label-primary);
+        font-family: inherit;
+        font-size: 11px;
+        line-height: 1;
+        font-weight: 500;
+      }
+      .dsh-ss-unbound {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+      }
+      .dsh-ss-edit-tag {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11.5px;
+      }
+      .dsh-ss-shortcut-trigger:hover:not(:disabled) .dsh-ss-edit-tag {
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-recorder-active {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 32px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        border: 1px solid var(--dsw-alias-state-business-primary);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .dsh-ss-recorder-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: dsh-ss-rec-pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes dsh-ss-rec-pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.85); }
+      }
+      .dsh-ss-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 30px;
+        padding: 0 10px;
+        box-sizing: border-box;
+        border: none;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background-color 110ms ease, color 110ms ease;
+      }
+      .dsh-ss-btn-ghost {
+        background: transparent;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-btn-ghost:hover:not(:disabled) {
+        background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .dsh-ss-switch {
+        position: relative;
+        flex: none;
+        width: 38px;
+        height: 22px;
+        padding: 2px;
+        box-sizing: border-box;
+        border: none;
+        border-radius: 99px;
+        background: var(--dsw-alias-border-l3);
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+      .dsh-ss-switch-on {
+        background: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-switch-thumb {
+        display: block;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+        transform: translateX(0);
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .dsh-ss-switch-on .dsh-ss-switch-thumb {
+        transform: translateX(16px);
+      }
+      .dsh-ss-settings-row-stack {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+      }
+      .dsh-ss-settings-row-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .dsh-ss-sliders {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 20px;
+      }
+      .dsh-ss-slider-item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .dsh-ss-slider-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .dsh-ss-slider-name {
+        font-size: 12.5px;
+        line-height: 18px;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-slider-val {
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 80%, transparent);
+        color: var(--dsw-alias-label-primary);
+        font-size: 11.5px;
+        line-height: 16px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+      .dsh-ss-range {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 4px;
+        margin: 6px 0;
+        border-radius: 99px;
+        background: linear-gradient(
+          to right,
+          var(--dsw-alias-state-business-primary) 0%,
+          var(--dsw-alias-state-business-primary) var(--dsh-ss-progress, 50%),
+          var(--dsw-alias-border-l3) var(--dsh-ss-progress, 50%),
+          var(--dsw-alias-border-l3) 100%
+        );
+        outline: none;
+        cursor: pointer;
+      }
+      .dsh-ss-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1.5px solid var(--dsw-alias-state-business-primary);
+        background: var(--dsw-alias-bg-base);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+        transition: transform 110ms ease;
+      }
+      .dsh-ss-range::-webkit-slider-thumb:hover {
+        transform: scale(1.12);
+      }
+      .dsh-ss-range::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1.5px solid var(--dsw-alias-state-business-primary);
+        background: var(--dsw-alias-bg-base);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+      }
+      .dsh-ss-range:focus-visible::-webkit-slider-thumb {
+        outline: 2px solid var(--dsw-alias-state-business-primary);
+        outline-offset: 2px;
+      }
+      .dsh-ss-glass-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 92px;
+        padding: 12px 16px;
+        box-sizing: border-box;
+        overflow: hidden;
+        border: 0.5px solid var(--dsw-alias-border-l2);
+        border-radius: 10px;
+        background: var(--dsw-alias-bg-base);
+      }
+      .dsh-ss-glass-orb {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .dsh-ss-glass-orb-1 {
+        left: 10%;
+        top: -18px;
+        width: 96px;
+        height: 96px;
+        background: radial-gradient(circle, rgba(99, 215, 176, 0.7), rgba(99, 215, 176, 0) 70%);
+      }
+      .dsh-ss-glass-orb-2 {
+        right: 12%;
+        bottom: -24px;
+        width: 112px;
+        height: 112px;
+        background: radial-gradient(circle, rgba(102, 132, 244, 0.72), rgba(102, 132, 244, 0) 70%);
+      }
+      .dsh-ss-glass-lines {
+        position: absolute;
+        inset: 12px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .dsh-ss-glass-lines > span {
+        display: block;
+        height: 7px;
+        border-radius: 99px;
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+      }
+      .dsh-ss-glass-card {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: min(360px, 100%);
+        padding: 10px 13px;
+        box-sizing: border-box;
+        border: 1px solid var(--dsw-alias-border-l3);
+        border-radius: 11px;
+        background: var(--dsw-alias-bg-base);
+        background: color-mix(in srgb, var(--dsw-alias-bg-base) var(--dsh-ss-panel-opacity, 88%), transparent);
+        backdrop-filter: var(--dsh-ss-dialog-backdrop, blur(16px) saturate(1.25));
+        -webkit-backdrop-filter: var(--dsh-ss-dialog-backdrop, blur(16px) saturate(1.25));
+        box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.2), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+      }
+      .dsh-ss-glass-card-icon {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-glass-card-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .dsh-ss-glass-card-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12.5px;
+        line-height: 17px;
+        font-weight: 500;
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-glass-card-sub {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 11px;
+        line-height: 15px;
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .dsh-ss-glass-card-pill {
+        flex: none;
+        padding: 2px 7px;
+        border-radius: 99px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 80%, transparent);
+        color: var(--dsw-alias-label-secondary);
+        font-size: 10.5px;
+        line-height: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 520px) {
+        .dsh-ss-sliders { grid-template-columns: 1fr; }
+      }
+      .dsh-ss-settings-preview {
+        margin-top: 18px;
+        padding: 13px 15px;
+        border: 0.5px solid var(--dsw-alias-border-l2);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 45%, transparent);
+      }
+      .dsh-ss-preview-title {
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dsh-ss-preview-list {
+        margin: 8px 0 0;
+        padding-left: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dsh-ss-recorder-dot { animation: none; }
+        .dsh-ss-switch,
+        .dsh-ss-switch-thumb,
+        .dsh-ss-shortcut-trigger,
+        .dsh-ss-btn { transition: none; }
+      }
     `;
 
     return {
@@ -603,38 +2145,253 @@ window.__ModuleLoader__.load({
         ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'session-switcher: dictionaries');
         const t = ctx.locale.bind(NS);
         const store = createSwitcherStore();
+        const recentTracker = createRecentTracker();
+        const preferences = createPreferencesStore();
         const shortcutCatalog = {
           getSnapshot: () => ctx.shortcuts.catalog.getSnapshot(),
           subscribe: listener => ctx.shortcuts.catalog.subscribe(listener),
         };
-        ctx.effect(() => () => store.dispose(), 'session-switcher: store');
+        const shortcutApi = {
+          platform: ctx.shortcuts.platform,
+          runtime: ctx.shortcuts.runtime,
+          catalog: shortcutCatalog,
+          fixedCatalog: {
+            getSnapshot: () => ctx.shortcuts.fixedCatalog.getSnapshot(),
+            subscribe: listener => ctx.shortcuts.fixedCatalog.subscribe(listener),
+          },
+          config: {
+            getSnapshot: () => ctx.shortcuts.config.getSnapshot(),
+            subscribe: listener => ctx.shortcuts.config.subscribe(listener),
+          },
+          describeBinding: binding => ctx.shortcuts.describeBinding(binding),
+          edit: (operation, revision) => ctx.shortcuts.edit(operation, revision),
+          recording: active => ctx.shortcuts.recording(active),
+        };
+        const pressedModifiers = new Set();
+        const lastModifierDownAt = new Map();
+        const lastModifierReleaseAt = new Map();
+        let lastTriggerKeyDown = null;
+        let shortcutHandledEvent = null;
+        let lastShortcutRunAt = -Infinity;
+        let holdOpenedAt = -Infinity;
+        const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+        const syncModifiersFromEvent = (event) => {
+          for (const name of MODIFIER_NAMES) {
+            if (event[MODIFIER_META[name].prop]) pressedModifiers.add(name);
+            else pressedModifiers.delete(name);
+          }
+        };
+
+        const resolveCatalogHoldSpec = () => {
+          const entry = ctx.shortcuts.catalog.getSnapshot().find(row => row.id === COMMAND_ID);
+          const binding = entry?.binding;
+          if (binding && binding.secondCode === undefined && Array.isArray(binding.modifiers) && binding.modifiers.length === 1) {
+            const modifier = binding.modifiers[0];
+            if (Object.hasOwn(MODIFIER_META, modifier)) {
+              return { modifier, triggerCode: binding.code || null };
+            }
+          }
+          return null;
+        };
+
+        const resolveHoldSpec = (event) => {
+          if (!HOLD_TO_SWITCH_FEATURE || !preferences.getSnapshot().holdToSwitch) return null;
+          if (event) {
+            const mods = getPressedModifiersFromEvent(event);
+            const modKey = modifierFromEventKey(event);
+            if (mods.length === 1 && modKey === null) {
+              return { modifier: mods[0], triggerCode: event.code || null };
+            }
+            return null;
+          }
+          const catalogHold = resolveCatalogHoldSpec();
+          if (catalogHold !== null) return catalogHold;
+          if (pressedModifiers.size === 1) {
+            const [modifier] = pressedModifiers;
+            return { modifier, triggerCode: null };
+          }
+          return null;
+        };
+
+        const consumeJustReleased = (modifier, timestamp) => {
+          if (pressedModifiers.has(modifier)) return false;
+          const downAt = lastModifierDownAt.get(modifier);
+          const releaseAt = lastModifierReleaseAt.get(modifier);
+          if (downAt !== undefined && releaseAt !== undefined && releaseAt >= downAt && timestamp - releaseAt < 150) {
+            lastModifierReleaseAt.delete(modifier);
+            return true;
+          }
+          return false;
+        };
+
+        const handleShortcut = (eventFromShortcut) => {
+          const timestamp = now();
+          const recentEvent = eventFromShortcut
+            ?? (lastTriggerKeyDown !== null
+              && lastTriggerKeyDown.event !== shortcutHandledEvent
+              && timestamp - lastTriggerKeyDown.time < 50
+              ? lastTriggerKeyDown.event
+              : null);
+          lastTriggerKeyDown = null;
+          lastShortcutRunAt = timestamp;
+          shortcutHandledEvent = recentEvent;
+          const wasOpen = store.getSnapshot().open;
+          const holdSpec = resolveHoldSpec(recentEvent);
+          if (!wasOpen && holdSpec !== null) holdOpenedAt = timestamp;
+          store.trigger(holdSpec);
+          if (!wasOpen && holdSpec !== null && consumeJustReleased(holdSpec.modifier, timestamp)) {
+            store.commitHold();
+          }
+        };
+
+        if (HOLD_TO_SWITCH_FEATURE) ctx.effect(() => {
+          const onCaptureKeyDown = (event) => {
+            const timestamp = now();
+            syncModifiersFromEvent(event);
+            const modKey = modifierFromEventKey(event);
+            if (modKey !== null) {
+              pressedModifiers.add(modKey);
+              if (!event.repeat) lastModifierDownAt.set(modKey, timestamp);
+              lastTriggerKeyDown = null;
+              return;
+            }
+            if (shortcutHandledEvent === null && timestamp - lastShortcutRunAt < 16) {
+              shortcutHandledEvent = event;
+              lastTriggerKeyDown = null;
+              const snap = store.getSnapshot();
+              if (snap.open && snap.hold !== null && snap.hold.triggerCode === null && event.code) {
+                store.setHoldTriggerCode(event.code);
+              }
+              return;
+            }
+            const snap = store.getSnapshot();
+            if (snap.open && snap.hold !== null && event.key !== 'Escape'
+              && timestamp - holdOpenedAt > 40
+              && !isModifierPressedInEvent(event, snap.hold.modifier)) {
+              store.commitHold();
+              return;
+            }
+            lastTriggerKeyDown = { event, time: timestamp };
+          };
+
+          const onBubbleKeyDown = (event) => {
+            const snap = store.getSnapshot();
+            if (!snap.open || snap.hold === null) return;
+            if (event === shortcutHandledEvent || (shortcutHandledEvent === null && now() - lastShortcutRunAt < 16)) return;
+            const hold = snap.hold;
+            if (!hold.triggerCode || event.code !== hold.triggerCode) return;
+            const activeMods = getPressedModifiersFromEvent(event);
+            if (!activeMods.includes(hold.modifier)) return;
+            if (activeMods.some(mod => mod !== hold.modifier && mod !== 'shift')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            lastTriggerKeyDown = null;
+            const reverse = hold.modifier !== 'shift' && event.shiftKey;
+            store.step(reverse ? -1 : 1);
+          };
+
+          const onCaptureKeyUp = (event) => {
+            const timestamp = now();
+            syncModifiersFromEvent(event);
+            const modKey = modifierFromEventKey(event);
+            const snap = store.getSnapshot();
+            if (modKey !== null) {
+              pressedModifiers.delete(modKey);
+              if (!snap.open) lastModifierReleaseAt.set(modKey, timestamp);
+              else lastModifierReleaseAt.delete(modKey);
+            }
+            lastTriggerKeyDown = null;
+            if (!snap.open || snap.hold === null) return;
+            if (isModifierReleased(event, snap.hold.modifier)) {
+              event.preventDefault();
+              store.commitHold();
+            }
+          };
+
+          const onPointerMove = (event) => {
+            const snap = store.getSnapshot();
+            if (!snap.open || snap.hold === null) return;
+            if (now() - holdOpenedAt < 80) return;
+            if (!isModifierPressedInEvent(event, snap.hold.modifier)) {
+              store.commitHold();
+            }
+          };
+
+          const onWindowBlur = () => {
+            pressedModifiers.clear();
+            lastTriggerKeyDown = null;
+            shortcutHandledEvent = null;
+          };
+
+          window.addEventListener('keydown', onCaptureKeyDown, true);
+          window.addEventListener('keydown', onBubbleKeyDown, false);
+          window.addEventListener('keyup', onCaptureKeyUp, true);
+          window.addEventListener('pointermove', onPointerMove, true);
+          window.addEventListener('blur', onWindowBlur);
+          return () => {
+            window.removeEventListener('keydown', onCaptureKeyDown, true);
+            window.removeEventListener('keydown', onBubbleKeyDown, false);
+            window.removeEventListener('keyup', onCaptureKeyUp, true);
+            window.removeEventListener('pointermove', onPointerMove, true);
+            window.removeEventListener('blur', onWindowBlur);
+            pressedModifiers.clear();
+          };
+        }, 'session-switcher: hold-keys');
+
+        ctx.effect(() => () => {
+          store.dispose();
+          recentTracker.clear();
+          preferences.dispose();
+        }, 'session-switcher: store');
+
         ctx.effect(() => ctx.shortcuts.register({
           id: COMMAND_ID,
           label: () => t('command'),
           aliases: ['switch session', 'session switcher', '切换会话'],
           defaults: {
-            'desktop:macos': { code: 'KeyK', modifiers: ['primary', 'alt'] },
-            'desktop:windows': { code: 'KeyK', modifiers: ['primary', 'alt'] },
-            'desktop:linux': { code: 'KeyK', modifiers: ['primary', 'alt'] },
+            'desktop:macos': { code: 'KeyK', modifiers: ['alt'] },
+            'desktop:windows': { code: 'KeyK', modifiers: ['alt'] },
+            'desktop:linux': { code: 'KeyK', modifiers: ['alt'] },
             'web:macos': { code: 'KeyK', modifiers: ['primary', 'shift'] },
             'web:windows': { code: 'KeyK', modifiers: ['primary', 'shift'] },
           },
           regions: ['page', 'editable'],
           modals: ['session-switcher'],
-          resolve: ({ modal }) => modal !== null && modal !== 'session-switcher'
+          resolve: (context) => context.modal !== null && context.modal !== 'session-switcher'
             ? { status: 'pass' }
-            : { status: 'handled', run: store.toggle },
+            : { status: 'handled', run: () => handleShortcut(context.event ?? null) },
         }), 'session-switcher: shortcut');
+
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
           id: 'session-switcher',
           locale: NS,
           inject: () => ({
             store,
+            recentTracker,
+            preferences,
             shortcutCatalog,
             openSession: id => ctx.uiWorkspace.openSession(id),
           }),
         }, Switcher));
+
+        ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+          name: 'settings.section.icon',
+          id: 'session-switcher',
+        }, SettingsNavIcon));
+
+        ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: 'session-switcher',
+          order: 25,
+          label: () => t('settingsNav'),
+          locale: NS,
+          inject: () => ({
+            preferences,
+            shortcutApi,
+          }),
+        }, SettingsSection));
       },
     };
   },

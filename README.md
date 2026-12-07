@@ -1,33 +1,48 @@
-# Session switcher / 会话切换器
+# Session Switcher
 
-一个面向 DeepSeek Harness GUI 的键盘优先会话切换器。它在当前窗口中显示实时会话列表，并通过 DSH 自带的 Workspace 导航服务切换主视图。
+English | [简体中文](./README.zh.md)
 
-## 使用
+A keyboard-first session switcher plugin for the DeepSeek Harness (DSH) GUI. It displays live sessions in the current window with MRU ordering, local metadata filtering, frosted-glass appearance controls, and a dedicated DSH Settings tab.
 
-- macOS Desktop：`Command + Option + K`
-- Windows / Linux Desktop：`Ctrl + Alt + K`
-- Web（macOS / Windows）：`Primary + Shift + K`
-- 可在 DSH 快捷键设置中修改绑定。
-- 输入文字可过滤会话标题、Workspace、路径和 Session ID。
-- `↑` / `↓` 选择，`Enter` 打开，`Escape` 关闭；也支持鼠标点击。
+## Screenshots
 
-默认排除已归档会话和 subagent 会话。当前空白会话会保留在列表中。切换只改变当前窗口的主视图，不会停止其他会话的后台任务。
+### Switcher Dialog
 
-## P1 范围
+![Session Switcher](./assets/switcher.jpg)
 
-- 实时会话列表、当前项高亮和运行状态。
-- 本地元数据搜索，不读取或索引聊天正文。
-- 快捷键、键盘导航、焦点恢复和空状态。
-- 中英文界面与插件信息。
+### Settings Tab
 
-暂不包括聊天内容搜索、环形布局、操作系统全局快捷键和按住快捷键后松开确认。
+![Session Switcher Settings](./assets/settings-en.webp)
 
-禁用或卸载 bundle 后，弹窗与快捷键会一并移除。
+## Features
 
-## 本地开发
+- **Live session list & MRU ordering**: Shows ordinary, unarchived sessions with current-session badge, activity status (`Running`, `Waiting`, `Done`), workspace label, and relative timestamp. Recently visited sessions automatically float to the top.
+- **Fast local metadata search**: Filters by session title, workspace name, path, and session ID with inline match highlighting—without reading or indexing chat bodies.
+- **Dedicated Settings tab**: Registers **Settings → Session switcher** directly inside DSH Settings.
+- **Custom 1-modifier + 1-key shortcut**: Record any 1-modifier + 1-key combination (such as `Option + K` or `Control + Tab`) with built-in conflict and system-reservation checks, plus one-click reset.
+- **Opacity & frosted-glass customization**: Tune dialog background opacity (`40%–100%`) and backdrop blur (`0px–40px`) with a live glass preview card.
+- **Theme & accessibility friendly**: Inherits DSH light/dark theme tokens, restores previous focus on close, guards against IME composition, and cleans up completely when disabled or uninstalled.
 
-独立仓库位于 `~/code/dsh-session-switcher`。当前版本不需要构建：Host 入口为空，Client 使用 DSH Module Loader，React 由宿主提供。
+## Usage
 
-在本机通过 **Plugins → Add plugin** 添加此目录即可安装。已链接安装后，修改 Client 代码需要刷新当前 GUI；修改 Host 入口或替换安装后如管理器要求重启，则按提示操作。
+- **Default shortcuts**:
+  - macOS Desktop: `Option + K`
+  - Windows / Linux Desktop: `Alt + K`
+  - Web (macOS / Windows): `Primary + Shift + K`
+- **Customize**: Open **Settings → Session switcher** to change the shortcut or adjust background opacity and frosted-glass blur.
+- **Navigate**: Type to filter sessions, use `↑` / `↓` (or `Home` / `End`) to select, `Enter` to switch, and `Escape` or the shortcut again to close. Mouse click is also supported.
 
-版本号遵循 `package.json`，发布记录保存在 `CHANGELOG.md`。初始 P1 版本对应 Git 标签 `v0.1.0`。
+Archived sessions and subagent sessions are excluded by default, while the current blank session stays visible. Switching only changes the active main view in the current window and does not stop background work in other sessions.
+
+## Installation
+
+1. Clone or download this repository.
+2. In DeepSeek Harness, open **Plugins → Add plugin** and select the cloned directory.
+3. Refresh the GUI if prompted (or restart when required by the plugin manager).
+
+## Development
+
+No build step is required: the Host entry (`index.js`) is minimal, and the Client bundle (`client.js`) loads via the DSH Module Loader using host-provided React.
+
+- Version: `0.1.4` (see [`package.json`](./package.json) and [`CHANGELOG.md`](./CHANGELOG.md)).
+- Target DSH engine: `0.2.2-rc.5`.
