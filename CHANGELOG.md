@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 — 2026-12-14
+
+- Declare compatibility with DSH 0.3.x: widen engines.dsh from the exact 0.2.2-rc.5 pin to >=0.2.2-rc.5 (the client code runs unchanged on both lines).
+- Fix waiting-badge and settings-note colors to the real theme tokens (--dsw-alias-state-warn-primary / --dsw-alias-state-warn-label) and error feedback to --dsw-alias-state-error-primary; the previous token names never existed, so these surfaces always used the hardcoded fallbacks.
+
 ## 0.1.4 — 2026-12-07
 
 - Redesign the session switcher UI into a compact, frosted-glass command palette with search keyword highlighting, status pills, and refined keyboard hints.

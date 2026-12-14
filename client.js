@@ -1152,8 +1152,8 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-state-business-primary);
       }
       .dsh-ss-status-waiting {
-        background: color-mix(in srgb, var(--dsw-alias-state-warning, #e59326) 14%, transparent);
-        color: var(--dsw-alias-state-warning, #d98218);
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e59326) 14%, transparent);
+        color: var(--dsw-alias-state-warn-label, #d98218);
       }
       .dsh-ss-status-done {
         background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
@@ -1736,8 +1736,8 @@ window.__ModuleLoader__.load({
         margin-top: 8px;
         padding: 6px 10px;
         border-radius: 7px;
-        background: color-mix(in srgb, var(--dsw-alias-state-warning, #e59326) 12%, transparent);
-        color: var(--dsw-alias-state-warning, #d98218);
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e59326) 12%, transparent);
+        color: var(--dsw-alias-state-warn-label, #d98218);
         font-size: 12px;
         line-height: 17px;
       }
@@ -1747,7 +1747,7 @@ window.__ModuleLoader__.load({
         line-height: 17px;
       }
       .dsh-ss-settings-feedback-error {
-        color: var(--dsw-alias-state-error, #e5484d);
+        color: var(--dsw-alias-state-error-primary, #e5484d);
       }
       .dsh-ss-settings-feedback-success {
         color: var(--dsw-alias-state-business-primary);
