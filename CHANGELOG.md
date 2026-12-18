@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 — 2026-12-18
+
+- Fix session switching when the main column is showing a non-session global panel (such as Plugins, Schedule, or other plugin pages): explicitly return to the conversation panel via `ctx.layout.selectPanel(null)` even when selecting the previously retained session, and hide the `Current` badge while on a global panel.
+- Add multi-session pinning: pin/unpin one or more sessions directly from the switcher (row pin icon or `⌥P` / `Alt+P`), keep pinned sessions at the top in pin order with a visual separator, and manage/reorder pinned sessions in **Settings → Session switcher**.
+- Add category filter tabs (`All`, `Pinned`, `Workspaces`, `Recent`) below the switcher search bar with grouped workspace headers and keyboard switching (`Tab` / `Shift+Tab`, or `←` / `→` when the search box is empty).
+
 ## 0.1.5 — 2026-12-14
 
 - Declare compatibility with DSH 0.3.x: widen engines.dsh from the exact 0.2.2-rc.5 pin to >=0.2.2-rc.5 (the client code runs unchanged on both lines).

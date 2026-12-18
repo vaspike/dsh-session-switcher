@@ -19,6 +19,8 @@ A keyboard-first session switcher plugin for the DeepSeek Harness (DSH) GUI. It 
 ## Features
 
 - **Live session list & MRU ordering**: Shows ordinary, unarchived sessions with current-session badge, activity status (`Running`, `Waiting`, `Done`), workspace label, and relative timestamp. Recently visited sessions automatically float to the top.
+- **Multi-session pinning & category tabs**: Filter sessions across `All`, `Pinned`, `Workspaces` (grouped by workspace), and `Recent` tabs. Pin one or more sessions to the top via the row pin icon or `⌥P` / `Alt+P`, and reorder them in Settings.
+- **Works from any main panel**: Switching a session cleanly returns to the conversation view even when the main area is showing the Plugins page or another plugin's panel.
 - **Fast local metadata search**: Filters by session title, workspace name, path, and session ID with inline match highlighting—without reading or indexing chat bodies.
 - **Dedicated Settings tab**: Registers **Settings → Session switcher** directly inside DSH Settings.
 - **Custom 1-modifier + 1-key shortcut**: Record any 1-modifier + 1-key combination (such as `Option + K` or `Control + Tab`) with built-in conflict and system-reservation checks, plus one-click reset.
@@ -61,8 +63,8 @@ Then open **Plugins → Add plugin** in DeepSeek Harness and select the cloned d
   - macOS Desktop: `Option + K`
   - Windows / Linux Desktop: `Alt + K`
   - Web (macOS / Windows): `Primary + Shift + K`
-- **Customize**: Open **Settings → Session switcher** to change the shortcut or adjust background opacity and frosted-glass blur.
-- **Navigate**: Type to filter sessions, use `↑` / `↓` (or `Home` / `End`) to select, `Enter` to switch, and `Escape` or the shortcut again to close. Mouse click is also supported.
+- **Customize**: Open **Settings → Session switcher** to change the shortcut, manage/reorder pinned sessions, or adjust background opacity and frosted-glass blur.
+- **Navigate**: Type to filter sessions, use `Tab` / `Shift+Tab` (or `←` / `→` when empty) to switch tabs, `↑` / `↓` (or `Home` / `End`) to select, `⌥P` (`Alt+P`) to pin/unpin, `Enter` to switch, and `Escape` or the shortcut again to close. Mouse click is also supported.
 
 Archived sessions and subagent sessions are excluded by default, while the current blank session stays visible. Switching only changes the active main view in the current window and does not stop background work in other sessions.
 
@@ -70,8 +72,8 @@ Archived sessions and subagent sessions are excluded by default, while the curre
 
 No build step is required: the Host entry (`index.js`) is minimal, and the Client bundle (`client.js`) loads via the DSH Module Loader using host-provided React.
 
-- Version: `0.1.4` (see [`package.json`](./package.json) and [`CHANGELOG.md`](./CHANGELOG.md)).
-- Target DSH engine: `0.2.2-rc.5`.
+- Version: `0.1.6` (see [`package.json`](./package.json) and [`CHANGELOG.md`](./CHANGELOG.md)).
+- Target DSH engine: `>=0.2.2-rc.5`.
 
 ## License
 

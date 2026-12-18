@@ -71,6 +71,21 @@ window.__ModuleLoader__.load({
       blurOff: 'Off',
       glassPreviewSample: 'Session switcher preview',
       glassPreviewSub: 'workspace / project',
+      pin: 'Pin',
+      unpin: 'Unpin',
+      pinAction: 'Pin to top',
+      unpinAction: 'Unpin session',
+      pinnedTitle: 'Pinned sessions',
+      pinnedHint: 'Pinned sessions stay at the top of the switcher in order. Click the pin icon on any session or press {key} in the switcher to pin one or more sessions.',
+      pinnedEmpty: 'No pinned sessions yet.',
+      pinnedEmptyHint: 'Click the pin icon on any session or press {key} to pin it here.',
+      pinnedClear: 'Clear all',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      tabAll: 'All',
+      tabPinned: 'Pinned',
+      tabWorkspaces: 'Workspaces',
+      tabRecent: 'Recent',
     };
     const zh = {
       command: '切换会话',
@@ -133,6 +148,21 @@ window.__ModuleLoader__.load({
       blurOff: '关闭',
       glassPreviewSample: '会话切换器预览',
       glassPreviewSub: 'workspace / project',
+      pin: '置顶',
+      unpin: '取消置顶',
+      pinAction: '置顶到顶部',
+      unpinAction: '取消置顶',
+      pinnedTitle: '置顶会话',
+      pinnedHint: '已置顶的会话会按顺序固定显示在切换器顶部。打开切换器后点击会话右侧图钉图标，或按 {key} 即可置顶一个或多个会话。',
+      pinnedEmpty: '暂无置顶会话。',
+      pinnedEmptyHint: '点击任意会话右侧图钉图标，或按 {key} 即可将其置顶到此处。',
+      pinnedClear: '清空全部',
+      moveUp: '上移',
+      moveDown: '下移',
+      tabAll: '全部',
+      tabPinned: '已置顶',
+      tabWorkspaces: '工作区',
+      tabRecent: '最近',
     };
 
     const MODIFIER_META = {
@@ -220,6 +250,7 @@ window.__ModuleLoader__.load({
       holdToSwitch: false,
       panelOpacity: 88,
       blurStrength: 16,
+      pinnedSessionIds: [],
     };
 
     function clampInt(value, min, max, fallback) {
@@ -228,23 +259,45 @@ window.__ModuleLoader__.load({
       return Math.min(max, Math.max(min, Math.round(num)));
     }
 
+    function normalizePinnedIds(value) {
+      if (!Array.isArray(value)) return [];
+      const seen = new Set();
+      const result = [];
+      for (const item of value) {
+        if (typeof item === 'string' && item !== '' && !seen.has(item)) {
+          seen.add(item);
+          result.push(item);
+        }
+      }
+      return result;
+    }
+
+    function arraysEqual(left, right) {
+      if (left.length !== right.length) return false;
+      for (let i = 0; i < left.length; i += 1) {
+        if (left[i] !== right[i]) return false;
+      }
+      return true;
+    }
+
     function readStoredPreferences() {
       try {
-        if (typeof localStorage === 'undefined') return { ...DEFAULT_PREFS };
+        if (typeof localStorage === 'undefined') return { ...DEFAULT_PREFS, pinnedSessionIds: [] };
         const raw = localStorage.getItem(PREFS_KEY);
-        if (!raw) return { ...DEFAULT_PREFS };
+        if (!raw) return { ...DEFAULT_PREFS, pinnedSessionIds: [] };
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           return {
             holdToSwitch: typeof parsed.holdToSwitch === 'boolean' ? parsed.holdToSwitch : DEFAULT_PREFS.holdToSwitch,
             panelOpacity: clampInt(parsed.panelOpacity, 40, 100, DEFAULT_PREFS.panelOpacity),
             blurStrength: clampInt(parsed.blurStrength, 0, 40, DEFAULT_PREFS.blurStrength),
+            pinnedSessionIds: normalizePinnedIds(parsed.pinnedSessionIds),
           };
         }
       } catch (_error) {
         // Ignore unavailable or malformed local storage and fall back to defaults.
       }
-      return { ...DEFAULT_PREFS };
+      return { ...DEFAULT_PREFS, pinnedSessionIds: [] };
     }
 
     function createPreferencesStore() {
@@ -266,7 +319,8 @@ window.__ModuleLoader__.load({
         const next = { ...snapshot, ...patch };
         if (next.holdToSwitch === snapshot.holdToSwitch
           && next.panelOpacity === snapshot.panelOpacity
-          && next.blurStrength === snapshot.blurStrength) return;
+          && next.blurStrength === snapshot.blurStrength
+          && arraysEqual(next.pinnedSessionIds, snapshot.pinnedSessionIds)) return;
         snapshot = next;
         persist(snapshot);
         publish();
@@ -276,7 +330,8 @@ window.__ModuleLoader__.load({
         const next = readStoredPreferences();
         if (next.holdToSwitch !== snapshot.holdToSwitch
           || next.panelOpacity !== snapshot.panelOpacity
-          || next.blurStrength !== snapshot.blurStrength) {
+          || next.blurStrength !== snapshot.blurStrength
+          || !arraysEqual(next.pinnedSessionIds, snapshot.pinnedSessionIds)) {
           snapshot = next;
           publish();
         }
@@ -298,6 +353,32 @@ window.__ModuleLoader__.load({
         },
         setBlurStrength(value) {
           update({ blurStrength: clampInt(value, 0, 40, DEFAULT_PREFS.blurStrength) });
+        },
+        togglePin(sessionId) {
+          if (typeof sessionId !== 'string' || sessionId === '') return;
+          const exists = snapshot.pinnedSessionIds.includes(sessionId);
+          const pinnedSessionIds = exists
+            ? snapshot.pinnedSessionIds.filter(id => id !== sessionId)
+            : [...snapshot.pinnedSessionIds, sessionId];
+          update({ pinnedSessionIds });
+        },
+        unpin(sessionId) {
+          if (!snapshot.pinnedSessionIds.includes(sessionId)) return;
+          update({ pinnedSessionIds: snapshot.pinnedSessionIds.filter(id => id !== sessionId) });
+        },
+        swapPin(firstId, secondId) {
+          const list = snapshot.pinnedSessionIds;
+          const firstIndex = list.indexOf(firstId);
+          const secondIndex = list.indexOf(secondId);
+          if (firstIndex < 0 || secondIndex < 0 || firstIndex === secondIndex) return;
+          const next = [...list];
+          next[firstIndex] = list[secondIndex];
+          next[secondIndex] = list[firstIndex];
+          update({ pinnedSessionIds: next });
+        },
+        clearPinned() {
+          if (snapshot.pinnedSessionIds.length === 0) return;
+          update({ pinnedSessionIds: [] });
         },
         resetAppearance() {
           update({
@@ -490,6 +571,41 @@ window.__ModuleLoader__.load({
         }));
     }
 
+    function PinIcon(props) {
+      const filled = Boolean(props?.filled);
+      return h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M9.85 2.4 13.6 6.15l-1.15 1.15-.75-.25-2.1 2.1.35 1.75-1 1-2.3-2.3-3.15 3.15-.75-.75 3.15-3.15-2.3-2.3 1-1 1.75.35 2.1-2.1-.25-.75L9.85 2.4Z',
+          fill: filled ? 'currentColor' : 'none',
+          fillOpacity: filled ? 0.9 : 0,
+          stroke: 'currentColor',
+          strokeWidth: 1.25,
+          strokeLinejoin: 'round',
+        }));
+    }
+
+    function ArrowUpIcon() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M8 12.25V3.75m0 0L4.5 7.25M8 3.75l3.5 3.5',
+          stroke: 'currentColor',
+          strokeWidth: 1.55,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }));
+    }
+
+    function ArrowDownIcon() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M8 3.75v8.5m0 0-3.5-3.5M8 12.25l3.5-3.5',
+          stroke: 'currentColor',
+          strokeWidth: 1.55,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }));
+    }
+
     function HighlightText({ text, query }) {
       if (!text) return '';
       if (!query) return text;
@@ -527,13 +643,19 @@ window.__ModuleLoader__.load({
       return null;
     }
 
+    const SWITCHER_TABS = ['all', 'pinned', 'workspaces', 'recent'];
+    const RECENT_TAB_LIMIT = 20;
+
     function SessionDialog(props) {
-      const { store, snapshot, recentTracker, preferences, openSession, shortcutCatalog, useSessions, useWorkspaces, useSessionStatus, t } = props;
+      const { store, snapshot, recentTracker, preferences, openSession, revealConversation, panelInfo, shortcutCatalog, useSessions, useWorkspaces, useSessionStatus, t } = props;
       const sessions = useSessions(value => value);
       const workspaces = useWorkspaces(value => value);
       const statuses = useSessionStatus(value => value);
       const shortcuts = useSyncExternalStore(shortcutCatalog.subscribe, shortcutCatalog.getSnapshot);
       const prefs = useSyncExternalStore(preferences.subscribe, preferences.getSnapshot);
+      const panel = useSyncExternalStore(panelInfo.subscribe, panelInfo.getSnapshot);
+      const isGlobalPanelActive = (panel?.activePanelId ?? null) !== null;
+      const [activeTab, setActiveTab] = useState('all');
       const [query, setQuery] = useState('');
       const [error, setError] = useState('');
       const [recentOrder] = useState(() => recentTracker.snapshot());
@@ -546,6 +668,12 @@ window.__ModuleLoader__.load({
 
       const currentId = useMemo(() => Object.values(sessions.byId)
         .find(row => (row.retainedBy.mainView ?? 0) > 0)?.id, [sessions]);
+
+      const pinnedIndex = useMemo(() => {
+        const map = new Map();
+        prefs.pinnedSessionIds.forEach((id, index) => map.set(id, index));
+        return map;
+      }, [prefs.pinnedSessionIds]);
 
       const rows = useMemo(() => {
         const archived = new Set(workspaces.archivedSessionIds);
@@ -562,22 +690,82 @@ window.__ModuleLoader__.load({
           if (row.blank && id !== currentId) continue;
           const workspace = workspaceBySession.get(id);
           const workspaceLabel = workspace?.title || row.cwd || t('ungrouped');
+          const isUngrouped = !workspace && !row.cwd;
+          const workspaceKey = workspace?.workspaceId || workspace?.path || row.cwd || '__ungrouped__';
           const searchText = [row.displayTitle, row.title, row.cwd, row.id, workspace?.title, workspace?.path]
             .filter(Boolean).join('\n').toLocaleLowerCase();
-          result.push({ ...row, workspaceLabel, searchText });
+          const pinRank = pinnedIndex.get(id);
+          result.push({ ...row, workspaceKey, workspaceLabel, isUngrouped, searchText, pinned: pinRank !== undefined, pinRank });
         }
         result.sort((left, right) => {
+          if (left.pinned !== right.pinned) return left.pinned ? -1 : 1;
+          if (left.pinned && right.pinned) return left.pinRank - right.pinRank;
           const leftOrder = recentOrder.get(left.id) ?? 0;
           const rightOrder = recentOrder.get(right.id) ?? 0;
           if (leftOrder !== rightOrder) return rightOrder - leftOrder;
           return right.updatedAt - left.updatedAt || left.id.localeCompare(right.id);
         });
         return result;
-      }, [sessions, workspaces, currentId, recentOrder, t]);
+      }, [sessions, workspaces, currentId, recentOrder, pinnedIndex, t]);
+
+      const pinnedCount = useMemo(() => rows.reduce((acc, row) => acc + (row.pinned ? 1 : 0), 0), [rows]);
 
       const normalizedQuery = query.trim().toLocaleLowerCase();
-      const visibleRows = useMemo(() => normalizedQuery === '' ? rows
+      const searchedRows = useMemo(() => normalizedQuery === '' ? rows
         : rows.filter(row => row.searchText.includes(normalizedQuery)), [rows, normalizedQuery]);
+
+      const { visibleRows, workspaceGroups } = useMemo(() => {
+        if (activeTab === 'pinned') {
+          return { visibleRows: searchedRows.filter(row => row.pinned), workspaceGroups: null };
+        }
+        if (activeTab === 'recent') {
+          const sorted = [...searchedRows].sort((left, right) => {
+            const leftOrder = recentOrder.get(left.id) ?? 0;
+            const rightOrder = recentOrder.get(right.id) ?? 0;
+            if (leftOrder !== rightOrder) return rightOrder - leftOrder;
+            return right.updatedAt - left.updatedAt || left.id.localeCompare(right.id);
+          });
+          return {
+            visibleRows: normalizedQuery === '' ? sorted.slice(0, RECENT_TAB_LIMIT) : sorted,
+            workspaceGroups: null,
+          };
+        }
+        if (activeTab === 'workspaces') {
+          const groupsMap = new Map();
+          for (const row of searchedRows) {
+            let group = groupsMap.get(row.workspaceKey);
+            if (group === undefined) {
+              group = {
+                key: row.workspaceKey,
+                label: row.workspaceLabel,
+                isUngrouped: row.isUngrouped,
+                hasPinned: false,
+                topRecent: 0,
+                topUpdatedAt: 0,
+                rows: [],
+              };
+              groupsMap.set(row.workspaceKey, group);
+            }
+            group.rows.push(row);
+            if (row.pinned) group.hasPinned = true;
+            const order = recentOrder.get(row.id) ?? 0;
+            if (order > group.topRecent) group.topRecent = order;
+            if (row.updatedAt > group.topUpdatedAt) group.topUpdatedAt = row.updatedAt;
+          }
+          const groups = [...groupsMap.values()].sort((left, right) => {
+            if (left.isUngrouped !== right.isUngrouped) return left.isUngrouped ? 1 : -1;
+            if (left.hasPinned !== right.hasPinned) return left.hasPinned ? -1 : 1;
+            if (left.topRecent !== right.topRecent) return right.topRecent - left.topRecent;
+            return right.topUpdatedAt - left.topUpdatedAt || left.label.localeCompare(right.label);
+          });
+          const flat = [];
+          for (const group of groups) {
+            for (const row of group.rows) flat.push(row);
+          }
+          return { visibleRows: flat, workspaceGroups: groups };
+        }
+        return { visibleRows: searchedRows, workspaceGroups: null };
+      }, [activeTab, searchedRows, recentOrder, normalizedQuery]);
 
       const [activeId, setActiveId] = useState(() => {
         if (initialHold !== null && rows.length > 1) {
@@ -599,9 +787,16 @@ window.__ModuleLoader__.load({
       const select = (id) => {
         setError('');
         try {
+          const panelCurrentlyActive = (panelInfo.getSnapshot()?.activePanelId ?? null) !== null;
           if (id !== currentId) {
             recentTracker.touch(id);
             openSession(id);
+            if ((panelInfo.getSnapshot()?.activePanelId ?? null) !== null) {
+              revealConversation();
+            }
+          } else if (panelCurrentlyActive) {
+            recentTracker.touch(id);
+            revealConversation();
           }
           store.close();
         } catch (reason) {
@@ -678,13 +873,34 @@ window.__ModuleLoader__.load({
           setActiveId(visibleRows[visibleRows.length - 1].id);
           return;
         }
+        if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === 'KeyP' && activeRow !== undefined) {
+          event.preventDefault();
+          event.stopPropagation();
+          preferences.togglePin(activeRow.id);
+          setActiveId(activeRow.id);
+          return;
+        }
         if (event.key === 'Enter' && (event.target === inputRef.current || event.target === dialogRef.current) && activeRow !== undefined) {
           event.preventDefault();
           select(activeRow.id);
           return;
         }
+        if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && query === '' && (event.target === inputRef.current || event.target === dialogRef.current)) {
+          event.preventDefault();
+          const idx = SWITCHER_TABS.indexOf(activeTab);
+          const delta = event.key === 'ArrowRight' ? 1 : -1;
+          setActiveTab(SWITCHER_TABS[(idx + delta + SWITCHER_TABS.length) % SWITCHER_TABS.length]);
+          return;
+        }
         if (event.key === 'Tab') {
           if (hold !== null && hold.triggerCode === 'Tab') return;
+          if (event.target === inputRef.current || event.target === dialogRef.current) {
+            event.preventDefault();
+            const idx = SWITCHER_TABS.indexOf(activeTab);
+            const delta = event.shiftKey ? -1 : 1;
+            setActiveTab(SWITCHER_TABS[(idx + delta + SWITCHER_TABS.length) % SWITCHER_TABS.length]);
+            return;
+          }
           const focusable = dialogRef.current?.querySelectorAll('input, button:not([disabled]):not([tabindex="-1"])');
           if (focusable === undefined || focusable.length === 0) return;
           const first = focusable[0];
@@ -699,54 +915,97 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const renderRow = (row, index) => {
+        const active = index === activeIndex;
+        const current = !isGlobalPanelActive && row.id === currentId;
+        const status = statusFor(row, statuses.get(row.id), t);
+        return h('div', {
+          role: 'option',
+          id: `dsh-ss-option-${index}`,
+          key: row.id,
+          ref: node => {
+            if (node === null) rowRefs.current.delete(row.id);
+            else rowRefs.current.set(row.id, node);
+          },
+          className: `dsh-ss-row${active ? ' dsh-ss-row-active' : ''}${current ? ' dsh-ss-row-current' : ''}${row.pinned ? ' dsh-ss-row-pinned' : ''}`,
+          'aria-selected': active,
+          tabIndex: -1,
+          onMouseDown: event => event.preventDefault(),
+          onMouseEnter: () => setActiveId(row.id),
+          onClick: () => select(row.id),
+        },
+        h('span', { className: 'dsh-ss-avatar' }, h(SessionIcon)),
+        h('span', { className: 'dsh-ss-row-body' },
+          h('span', { className: 'dsh-ss-title-line' },
+            h('span', { className: 'dsh-ss-row-title' },
+              h(HighlightText, { text: row.displayTitle, query: normalizedQuery })),
+            current && h('span', { className: 'dsh-ss-current' }, h(CheckIcon), t('current'))),
+          h('span', { className: 'dsh-ss-row-meta', title: row.cwd || row.workspaceLabel },
+            h(FolderIcon),
+            h('span', { className: 'dsh-ss-row-meta-text' },
+              h(HighlightText, { text: row.workspaceLabel, query: normalizedQuery })))),
+        h('span', { className: 'dsh-ss-row-trailing' },
+          status !== null && h('span', { className: `dsh-ss-status dsh-ss-status-${status.kind}` },
+            h('span', { className: 'dsh-ss-dot', 'aria-hidden': true }), status.label),
+          h('span', { className: 'dsh-ss-time' }, formatTime(row.updatedAt)),
+          h('button', {
+            type: 'button',
+            tabIndex: -1,
+            className: `dsh-ss-pin-btn${row.pinned ? ' dsh-ss-pin-btn-active' : ''}`,
+            'aria-label': row.pinned ? t('unpinAction') : t('pinAction'),
+            'aria-pressed': row.pinned,
+            title: row.pinned ? t('unpinAction') : t('pinAction'),
+            onMouseDown: event => {
+              event.preventDefault();
+              event.stopPropagation();
+            },
+            onClick: event => {
+              event.stopPropagation();
+              preferences.togglePin(row.id);
+              setActiveId(row.id);
+            },
+          }, h(PinIcon, { filled: row.pinned })),
+          h('span', { className: 'dsh-ss-enter', 'aria-hidden': true }, h(ReturnIcon))));
+      };
+
       let body;
       if (sessions.phase === 'pending') {
         body = h('div', { className: 'dsh-ss-empty', role: 'status' },
           h('span', { className: 'dsh-ss-spinner', 'aria-hidden': true }),
           h('div', { className: 'dsh-ss-empty-title' }, t('loading')));
       } else if (visibleRows.length === 0) {
+        const isPinnedEmpty = activeTab === 'pinned' && normalizedQuery === '';
         body = h('div', { className: 'dsh-ss-empty', role: 'status' },
-          h('span', { className: 'dsh-ss-empty-icon' }, normalizedQuery === '' ? h(SessionIcon) : h(SearchIcon)),
-          h('div', { className: 'dsh-ss-empty-title' }, normalizedQuery === '' ? t('empty') : t('noMatch')),
-          h('div', { className: 'dsh-ss-empty-hint' }, normalizedQuery === '' ? t('emptyHint') : t('noMatchHint')));
+          h('span', { className: 'dsh-ss-empty-icon' }, isPinnedEmpty ? h(PinIcon, { filled: false }) : normalizedQuery === '' ? h(SessionIcon) : h(SearchIcon)),
+          h('div', { className: 'dsh-ss-empty-title' }, isPinnedEmpty ? t('pinnedEmpty') : normalizedQuery === '' ? t('empty') : t('noMatch')),
+          h('div', { className: 'dsh-ss-empty-hint' }, isPinnedEmpty
+            ? t('pinnedEmptyHint', { key: IS_MAC ? '⌥P' : 'Alt+P' })
+            : normalizedQuery === '' ? t('emptyHint') : t('noMatchHint')));
+      } else if (workspaceGroups !== null) {
+        const listItems = [];
+        let flatIndex = 0;
+        for (const group of workspaceGroups) {
+          listItems.push(h('div', { key: `group-${group.key}`, className: 'dsh-ss-group-header', role: 'presentation' },
+            h(FolderIcon),
+            h('span', { className: 'dsh-ss-group-label' }, group.label),
+            h('span', { className: 'dsh-ss-group-count' }, group.rows.length)));
+          for (const row of group.rows) {
+            listItems.push(renderRow(row, flatIndex));
+            flatIndex += 1;
+          }
+        }
+        body = h('div', { className: 'dsh-ss-list', id: 'dsh-ss-results', role: 'listbox', 'aria-label': t('command') }, listItems);
       } else {
-        body = h('div', { className: 'dsh-ss-list', id: 'dsh-ss-results', role: 'listbox', 'aria-label': t('command') },
-          visibleRows.map((row, index) => {
-            const active = index === activeIndex;
-            const current = row.id === currentId;
-            const status = statusFor(row, statuses.get(row.id), t);
-            return h('button', {
-              type: 'button',
-              role: 'option',
-              id: `dsh-ss-option-${index}`,
-              key: row.id,
-              ref: node => {
-                if (node === null) rowRefs.current.delete(row.id);
-                else rowRefs.current.set(row.id, node);
-              },
-              className: `dsh-ss-row${active ? ' dsh-ss-row-active' : ''}${current ? ' dsh-ss-row-current' : ''}`,
-              'aria-selected': active,
-              tabIndex: -1,
-              onMouseDown: event => event.preventDefault(),
-              onMouseEnter: () => setActiveId(row.id),
-              onClick: () => select(row.id),
-            },
-            h('span', { className: 'dsh-ss-avatar' }, h(SessionIcon)),
-            h('span', { className: 'dsh-ss-row-body' },
-              h('span', { className: 'dsh-ss-title-line' },
-                h('span', { className: 'dsh-ss-row-title' },
-                  h(HighlightText, { text: row.displayTitle, query: normalizedQuery })),
-                current && h('span', { className: 'dsh-ss-current' }, h(CheckIcon), t('current'))),
-              h('span', { className: 'dsh-ss-row-meta', title: row.cwd || row.workspaceLabel },
-                h(FolderIcon),
-                h('span', { className: 'dsh-ss-row-meta-text' },
-                  h(HighlightText, { text: row.workspaceLabel, query: normalizedQuery })))),
-            h('span', { className: 'dsh-ss-row-trailing' },
-              status !== null && h('span', { className: `dsh-ss-status dsh-ss-status-${status.kind}` },
-                h('span', { className: 'dsh-ss-dot', 'aria-hidden': true }), status.label),
-              h('span', { className: 'dsh-ss-time' }, formatTime(row.updatedAt)),
-              h('span', { className: 'dsh-ss-enter', 'aria-hidden': true }, h(ReturnIcon))));
-          }));
+        const listItems = [];
+        for (let index = 0; index < visibleRows.length; index += 1) {
+          const row = visibleRows[index];
+          const prev = index > 0 ? visibleRows[index - 1] : null;
+          if (activeTab === 'all' && prev !== null && prev.pinned && !row.pinned) {
+            listItems.push(h('div', { key: 'dsh-ss-pin-divider', className: 'dsh-ss-pin-divider', role: 'separator' }));
+          }
+          listItems.push(renderRow(row, index));
+        }
+        body = h('div', { className: 'dsh-ss-list', id: 'dsh-ss-results', role: 'listbox', 'aria-label': t('command') }, listItems);
       }
 
       const dialogStyle = {
@@ -819,6 +1078,22 @@ window.__ModuleLoader__.load({
             'aria-label': t('close'),
             title: t('close'),
           }, h(CloseIcon)))),
+      h('div', { className: 'dsh-ss-tabs', role: 'tablist', 'aria-label': t('command') },
+        [
+          { id: 'all', label: `${t('tabAll')} (${rows.length})` },
+          { id: 'pinned', label: `${t('tabPinned')} (${pinnedCount})` },
+          { id: 'workspaces', label: t('tabWorkspaces') },
+          { id: 'recent', label: t('tabRecent') },
+        ].map(tab => h('button', {
+          key: tab.id,
+          type: 'button',
+          role: 'tab',
+          tabIndex: -1,
+          'aria-selected': activeTab === tab.id,
+          className: `dsh-ss-tab${activeTab === tab.id ? ' dsh-ss-tab-active' : ''}`,
+          onMouseDown: event => event.preventDefault(),
+          onClick: () => setActiveTab(tab.id),
+        }, tab.label))),
       error !== '' && h('div', { className: 'dsh-ss-error', role: 'alert' }, error),
       body,
       h('footer', { className: 'dsh-ss-footer' },
@@ -830,6 +1105,7 @@ window.__ModuleLoader__.load({
             h('span', null, h('kbd', null, 'esc'), t('cancel')))
           : h('span', { className: 'dsh-ss-hints' },
             h('span', null, h('kbd', null, '↑↓'), t('navigate')),
+            h('span', { className: 'dsh-ss-hint-pin' }, h('kbd', null, IS_MAC ? '⌥P' : 'Alt+P'), t('pin')),
             h('span', null, h('kbd', null, '↵'), t('open')),
             h('span', null, h('kbd', null, 'esc'), t('esc'))))));
     }
@@ -880,7 +1156,7 @@ window.__ModuleLoader__.load({
         display: flex;
         flex-direction: column;
         width: min(560px, 100%);
-        max-height: min(492px, 100%);
+        max-height: min(528px, 100%);
         min-height: 0;
         overflow: hidden;
         box-sizing: border-box;
@@ -981,9 +1257,90 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-interactive-bg-hover);
         color: var(--dsw-alias-label-primary);
       }
-      .dsh-ss-icon-button:focus-visible, .dsh-ss-row:focus-visible {
+      .dsh-ss-icon-button:focus-visible, .dsh-ss-row:focus-visible, .dsh-ss-tab:focus-visible {
         outline: 2px solid var(--dsw-alias-state-business-primary);
         outline-offset: -2px;
+      }
+      .dsh-ss-tabs {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 7px 14px;
+        box-sizing: border-box;
+        border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .dsh-ss-tabs::-webkit-scrollbar { display: none; }
+      .dsh-ss-tab {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        padding: 0 11px;
+        box-sizing: border-box;
+        border: 0.5px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--dsw-alias-label-secondary);
+        font-family: inherit;
+        font-size: 12.5px;
+        line-height: 18px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease, box-shadow 110ms ease;
+      }
+      .dsh-ss-tab:hover {
+        color: var(--dsw-alias-label-primary);
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 60%, transparent);
+      }
+      .dsh-ss-tab-active {
+        border-color: var(--dsw-alias-border-l3);
+        background: var(--dsw-alias-bg-base);
+        background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, var(--dsw-alias-label-primary) 5%);
+        color: var(--dsw-alias-label-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
+      }
+      .dsh-ss-tab-active:hover {
+        background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, var(--dsw-alias-label-primary) 5%);
+      }
+      .dsh-ss-group-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 12px 4px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 16px;
+        font-weight: 500;
+        user-select: none;
+      }
+      .dsh-ss-group-header:first-child {
+        padding-top: 4px;
+      }
+      .dsh-ss-group-header svg {
+        flex: none;
+        opacity: 0.78;
+      }
+      .dsh-ss-group-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dsh-ss-group-count {
+        flex: none;
+        padding: 0 5px;
+        border-radius: 99px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 70%, transparent);
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 10px;
+        line-height: 15px;
+        font-variant-numeric: tabular-nums;
       }
       .dsh-ss-error {
         flex: none;
@@ -1175,6 +1532,46 @@ window.__ModuleLoader__.load({
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
+      .dsh-ss-pin-divider {
+        height: 0.5px;
+        margin: 5px 10px 6px;
+        background: var(--dsw-alias-border-l3);
+        opacity: 0.7;
+      }
+      .dsh-ss-pin-btn {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--dsw-alias-label-tertiary);
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 100ms ease, background-color 100ms ease, color 100ms ease;
+      }
+      .dsh-ss-row:hover .dsh-ss-pin-btn,
+      .dsh-ss-row-active .dsh-ss-pin-btn,
+      .dsh-ss-pin-btn:focus-visible {
+        opacity: 0.8;
+      }
+      .dsh-ss-pin-btn:hover {
+        opacity: 1;
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-pin-btn-active {
+        opacity: 1 !important;
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-pin-btn-active:hover {
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+      }
       .dsh-ss-enter {
         display: inline-flex;
         align-items: center;
@@ -1310,6 +1707,7 @@ window.__ModuleLoader__.load({
         .dsh-ss-enter,
         .dsh-ss-shortcut,
         .dsh-ss-divider,
+        .dsh-ss-hint-pin,
         .dsh-ss-hints > span:first-child { display: none; }
       }
       @media (pointer: coarse) {
@@ -1374,11 +1772,13 @@ window.__ModuleLoader__.load({
     }
 
     function SettingsSection(props) {
-      const { preferences, shortcutApi, t } = props;
+      const { preferences, shortcutApi, sessionsSource, workspacesSource, t } = props;
       const prefs = useSyncExternalStore(preferences.subscribe, preferences.getSnapshot);
       const catalog = useSyncExternalStore(shortcutApi.catalog.subscribe, shortcutApi.catalog.getSnapshot);
       const fixedCatalog = useSyncExternalStore(shortcutApi.fixedCatalog.subscribe, shortcutApi.fixedCatalog.getSnapshot);
       const config = useSyncExternalStore(shortcutApi.config.subscribe, shortcutApi.config.getSnapshot);
+      const sessions = useSyncExternalStore(sessionsSource.subscribe, sessionsSource.getSnapshot);
+      const workspaces = useSyncExternalStore(workspacesSource.subscribe, workspacesSource.getSnapshot);
 
       const [isRecording, setIsRecording] = useState(false);
       const [previewModifier, setPreviewModifier] = useState(null);
@@ -1531,9 +1931,33 @@ window.__ModuleLoader__.load({
         };
       }, [isRecording, shortcutApi]);
 
+      const pinnedItems = useMemo(() => {
+        const archived = new Set(workspaces?.archivedSessionIds ?? []);
+        const workspaceBySession = new Map();
+        for (const workspace of (workspaces?.items ?? [])) {
+          for (const sessionId of workspace.sessionIds) {
+            if (!workspaceBySession.has(sessionId)) workspaceBySession.set(sessionId, workspace);
+          }
+        }
+        const byId = sessions?.byId ?? {};
+        const items = [];
+        for (const id of prefs.pinnedSessionIds) {
+          const row = byId[id];
+          if (row === undefined || row.origin === 'subagent' || archived.has(id)) continue;
+          const workspace = workspaceBySession.get(id);
+          items.push({
+            id,
+            title: row.displayTitle || row.title || id,
+            workspaceLabel: workspace?.title || row.cwd || t('ungrouped'),
+          });
+        }
+        return items;
+      }, [prefs.pinnedSessionIds, sessions, workspaces, t]);
+
       const previewLabel = previewModifier !== null
         ? `${formatModifierLabel(previewModifier, shortcutApi.platform)} + …`
         : t('shortcutRecording');
+      const pinShortcutLabel = shortcutApi.platform === 'macos' ? '⌥P' : 'Alt+P';
 
       return h('div', { className: 'dsh-ss-settings' },
         h('style', null, SETTINGS_CSS),
@@ -1672,6 +2096,49 @@ window.__ModuleLoader__.load({
               h('span', { className: 'dsh-ss-glass-card-title' }, t('glassPreviewSample')),
               h('span', { className: 'dsh-ss-glass-card-sub' }, t('glassPreviewSub'))),
             h('span', { className: 'dsh-ss-glass-card-pill' }, `${prefs.panelOpacity}% · ${prefs.blurStrength}px`)))),
+
+        h('div', { className: 'dsh-ss-settings-row dsh-ss-settings-row-stack' },
+          h('div', { className: 'dsh-ss-settings-row-top' },
+            h('div', { className: 'dsh-ss-settings-info' },
+              h('div', { className: 'dsh-ss-settings-label' }, t('pinnedTitle')),
+              h('div', { className: 'dsh-ss-settings-hint' }, t('pinnedHint', { key: pinShortcutLabel }))),
+            prefs.pinnedSessionIds.length > 0 && h('button', {
+              type: 'button',
+              className: 'dsh-ss-btn dsh-ss-btn-ghost',
+              onClick: () => preferences.clearPinned(),
+            }, t('pinnedClear'))),
+          pinnedItems.length === 0
+            ? h('div', { className: 'dsh-ss-pinned-empty' }, t('pinnedEmpty'))
+            : h('div', { className: 'dsh-ss-pinned-list' },
+              pinnedItems.map((item, index) => h('div', { key: item.id, className: 'dsh-ss-pinned-item' },
+                h('span', { className: 'dsh-ss-pinned-order' }, index + 1),
+                h('span', { className: 'dsh-ss-pinned-body' },
+                  h('span', { className: 'dsh-ss-pinned-title' }, item.title),
+                  h('span', { className: 'dsh-ss-pinned-meta' }, item.workspaceLabel)),
+                h('span', { className: 'dsh-ss-pinned-actions' },
+                  pinnedItems.length > 1 && h('button', {
+                    type: 'button',
+                    className: 'dsh-ss-pinned-action',
+                    disabled: index === 0,
+                    'aria-label': t('moveUp'),
+                    title: t('moveUp'),
+                    onClick: () => preferences.swapPin(item.id, pinnedItems[index - 1].id),
+                  }, h(ArrowUpIcon)),
+                  pinnedItems.length > 1 && h('button', {
+                    type: 'button',
+                    className: 'dsh-ss-pinned-action',
+                    disabled: index === pinnedItems.length - 1,
+                    'aria-label': t('moveDown'),
+                    title: t('moveDown'),
+                    onClick: () => preferences.swapPin(item.id, pinnedItems[index + 1].id),
+                  }, h(ArrowDownIcon)),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsh-ss-pinned-action',
+                    'aria-label': t('unpinAction'),
+                    title: t('unpinAction'),
+                    onClick: () => preferences.unpin(item.id),
+                  }, h(CloseIcon))))))),
 
         h('div', { className: 'dsh-ss-settings-preview' },
           h('div', { className: 'dsh-ss-preview-title' }, t('previewTitle')),
@@ -2107,6 +2574,98 @@ window.__ModuleLoader__.load({
       @media (max-width: 520px) {
         .dsh-ss-sliders { grid-template-columns: 1fr; }
       }
+      .dsh-ss-pinned-empty {
+        padding: 12px 14px;
+        border: 0.5px dashed var(--dsw-alias-border-l3);
+        border-radius: 9px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .dsh-ss-pinned-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .dsh-ss-pinned-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px 8px 12px;
+        border: 0.5px solid var(--dsw-alias-border-l2);
+        border-radius: 9px;
+        background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 35%, transparent);
+      }
+      .dsh-ss-pinned-order {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .dsh-ss-pinned-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .dsh-ss-pinned-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 500;
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-pinned-meta {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 11.5px;
+        line-height: 16px;
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .dsh-ss-pinned-actions {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .dsh-ss-pinned-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--dsw-alias-label-tertiary);
+        cursor: pointer;
+        transition: background-color 100ms ease, color 100ms ease;
+      }
+      .dsh-ss-pinned-action:hover:not(:disabled) {
+        background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-pinned-action:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+      .dsh-ss-pinned-action:focus-visible {
+        outline: 2px solid var(--dsw-alias-state-business-primary);
+        outline-offset: -2px;
+      }
       .dsh-ss-settings-preview {
         margin-top: 18px;
         padding: 13px 15px;
@@ -2363,6 +2922,16 @@ window.__ModuleLoader__.load({
             : { status: 'handled', run: () => handleShortcut(context.event ?? null) },
         }), 'session-switcher: shortcut');
 
+        const panelInfo = {
+          getSnapshot: () => ctx.layout.panelInfo?.getSnapshot() ?? { activePanelId: null },
+          subscribe: listener => ctx.layout.panelInfo?.subscribe(listener) ?? (() => {}),
+        };
+        const revealConversation = () => {
+          if (typeof ctx.layout.selectPanel === 'function') {
+            ctx.layout.selectPanel(null);
+          }
+        };
+
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
           id: 'session-switcher',
@@ -2371,8 +2940,10 @@ window.__ModuleLoader__.load({
             store,
             recentTracker,
             preferences,
+            panelInfo,
             shortcutCatalog,
             openSession: id => ctx.uiWorkspace.openSession(id),
+            revealConversation,
           }),
         }, Switcher));
 
@@ -2380,6 +2951,17 @@ window.__ModuleLoader__.load({
           name: 'settings.section.icon',
           id: 'session-switcher',
         }, SettingsNavIcon));
+
+        const emptySessions = { ids: [], byId: {} };
+        const emptyWorkspaces = { items: [], archivedSessionIds: [] };
+        const sessionsSource = {
+          getSnapshot: () => ctx.sessions?.list?.getSnapshot() ?? emptySessions,
+          subscribe: listener => ctx.sessions?.list?.subscribe(listener) ?? (() => {}),
+        };
+        const workspacesSource = {
+          getSnapshot: () => ctx.workspaces?.list?.getSnapshot() ?? emptyWorkspaces,
+          subscribe: listener => ctx.workspaces?.list?.subscribe(listener) ?? (() => {}),
+        };
 
         ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
@@ -2390,6 +2972,8 @@ window.__ModuleLoader__.load({
           inject: () => ({
             preferences,
             shortcutApi,
+            sessionsSource,
+            workspacesSource,
           }),
         }, SettingsSection));
       },
