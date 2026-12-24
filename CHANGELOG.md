@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 — 2026-12-24
+
+- Add a configurable **Switcher size** setting (`3–15` visible session rows, default `7`, with quick presets `5` / `7` / `10` / `12` and reset) under **Settings → Session switcher**, dynamically sizing the dialog height while still capping to the viewport.
+
 ## 0.1.6 — 2026-12-18
 
 - Fix session switching when the main column is showing a non-session global panel (such as Plugins, Schedule, or other plugin pages): explicitly return to the conversation panel via `ctx.layout.selectPanel(null)` even when selecting the previously retained session, and hide the `Current` badge while on a global panel.

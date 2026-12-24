@@ -86,6 +86,10 @@ window.__ModuleLoader__.load({
       tabPinned: 'Pinned',
       tabWorkspaces: 'Workspaces',
       tabRecent: 'Recent',
+      sizeTitle: 'Switcher size',
+      sizeHint: 'Choose how many session rows are visible at once (capped by window height).',
+      sizeRows: '{count} rows',
+      sizeReset: 'Reset',
     };
     const zh = {
       command: '切换会话',
@@ -163,6 +167,10 @@ window.__ModuleLoader__.load({
       tabPinned: '已置顶',
       tabWorkspaces: '工作区',
       tabRecent: '最近',
+      sizeTitle: '切换器大小',
+      sizeHint: '设置切换器一次最多显示的会话条数（超出当前窗口高度时自动适配滚动）。',
+      sizeRows: '{count} 条',
+      sizeReset: '恢复默认',
     };
 
     const MODIFIER_META = {
@@ -246,10 +254,18 @@ window.__ModuleLoader__.load({
       return '';
     }
 
+    const MIN_VISIBLE_COUNT = 3;
+    const MAX_VISIBLE_COUNT = 15;
+    const DEFAULT_VISIBLE_COUNT = 7;
+    const VISIBLE_COUNT_PRESETS = [5, 7, 10, 12];
+    const DIALOG_CHROME_HEIGHT = 147;
+    const ROW_PITCH_HEIGHT = 53;
+
     const DEFAULT_PREFS = {
       holdToSwitch: false,
       panelOpacity: 88,
       blurStrength: 16,
+      visibleCount: DEFAULT_VISIBLE_COUNT,
       pinnedSessionIds: [],
     };
 
@@ -291,6 +307,7 @@ window.__ModuleLoader__.load({
             holdToSwitch: typeof parsed.holdToSwitch === 'boolean' ? parsed.holdToSwitch : DEFAULT_PREFS.holdToSwitch,
             panelOpacity: clampInt(parsed.panelOpacity, 40, 100, DEFAULT_PREFS.panelOpacity),
             blurStrength: clampInt(parsed.blurStrength, 0, 40, DEFAULT_PREFS.blurStrength),
+            visibleCount: clampInt(parsed.visibleCount, MIN_VISIBLE_COUNT, MAX_VISIBLE_COUNT, DEFAULT_PREFS.visibleCount),
             pinnedSessionIds: normalizePinnedIds(parsed.pinnedSessionIds),
           };
         }
@@ -320,6 +337,7 @@ window.__ModuleLoader__.load({
         if (next.holdToSwitch === snapshot.holdToSwitch
           && next.panelOpacity === snapshot.panelOpacity
           && next.blurStrength === snapshot.blurStrength
+          && next.visibleCount === snapshot.visibleCount
           && arraysEqual(next.pinnedSessionIds, snapshot.pinnedSessionIds)) return;
         snapshot = next;
         persist(snapshot);
@@ -331,6 +349,7 @@ window.__ModuleLoader__.load({
         if (next.holdToSwitch !== snapshot.holdToSwitch
           || next.panelOpacity !== snapshot.panelOpacity
           || next.blurStrength !== snapshot.blurStrength
+          || next.visibleCount !== snapshot.visibleCount
           || !arraysEqual(next.pinnedSessionIds, snapshot.pinnedSessionIds)) {
           snapshot = next;
           publish();
@@ -353,6 +372,9 @@ window.__ModuleLoader__.load({
         },
         setBlurStrength(value) {
           update({ blurStrength: clampInt(value, 0, 40, DEFAULT_PREFS.blurStrength) });
+        },
+        setVisibleCount(value) {
+          update({ visibleCount: clampInt(value, MIN_VISIBLE_COUNT, MAX_VISIBLE_COUNT, DEFAULT_PREFS.visibleCount) });
         },
         togglePin(sessionId) {
           if (typeof sessionId !== 'string' || sessionId === '') return;
@@ -1008,11 +1030,13 @@ window.__ModuleLoader__.load({
         body = h('div', { className: 'dsh-ss-list', id: 'dsh-ss-results', role: 'listbox', 'aria-label': t('command') }, listItems);
       }
 
+      const maxDialogHeight = DIALOG_CHROME_HEIGHT + prefs.visibleCount * ROW_PITCH_HEIGHT;
       const dialogStyle = {
         '--dsh-ss-panel-opacity': `${prefs.panelOpacity}%`,
         '--dsh-ss-dialog-backdrop': prefs.blurStrength > 0
           ? `blur(${prefs.blurStrength}px) saturate(1.25)`
           : 'none',
+        '--dsh-ss-dialog-max-height': `${maxDialogHeight}px`,
       };
 
       return h('div', {
@@ -1156,7 +1180,7 @@ window.__ModuleLoader__.load({
         display: flex;
         flex-direction: column;
         width: min(560px, 100%);
-        max-height: min(528px, 100%);
+        max-height: min(var(--dsh-ss-dialog-max-height, 518px), 100%);
         min-height: 0;
         overflow: hidden;
         box-sizing: border-box;
@@ -2035,6 +2059,40 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dsh-ss-settings-row dsh-ss-settings-row-stack' },
           h('div', { className: 'dsh-ss-settings-row-top' },
             h('div', { className: 'dsh-ss-settings-info' },
+              h('div', { className: 'dsh-ss-settings-label' }, t('sizeTitle')),
+              h('div', { className: 'dsh-ss-settings-hint' }, t('sizeHint'))),
+            prefs.visibleCount !== DEFAULT_PREFS.visibleCount
+              && h('button', {
+                type: 'button',
+                className: 'dsh-ss-btn dsh-ss-btn-ghost',
+                onClick: () => preferences.setVisibleCount(DEFAULT_PREFS.visibleCount),
+              }, t('sizeReset'))),
+          h('div', { className: 'dsh-ss-size-controls' },
+            h('div', { className: 'dsh-ss-size-slider-wrap' },
+              h('input', {
+                type: 'range',
+                className: 'dsh-ss-range',
+                min: MIN_VISIBLE_COUNT,
+                max: MAX_VISIBLE_COUNT,
+                step: 1,
+                value: prefs.visibleCount,
+                'aria-label': t('sizeTitle'),
+                style: { '--dsh-ss-progress': `${((prefs.visibleCount - MIN_VISIBLE_COUNT) / (MAX_VISIBLE_COUNT - MIN_VISIBLE_COUNT)) * 100}%` },
+                onChange: event => preferences.setVisibleCount(event.currentTarget.value),
+              }),
+              h('span', { className: 'dsh-ss-slider-val dsh-ss-size-val' }, t('sizeRows', { count: prefs.visibleCount }))),
+            h('div', { className: 'dsh-ss-size-presets', role: 'group', 'aria-label': t('sizeTitle') },
+              VISIBLE_COUNT_PRESETS.map(count => h('button', {
+                key: count,
+                type: 'button',
+                className: `dsh-ss-size-preset${prefs.visibleCount === count ? ' dsh-ss-size-preset-active' : ''}`,
+                'aria-pressed': prefs.visibleCount === count,
+                onClick: () => preferences.setVisibleCount(count),
+              }, count))))),
+
+        h('div', { className: 'dsh-ss-settings-row dsh-ss-settings-row-stack' },
+          h('div', { className: 'dsh-ss-settings-row-top' },
+            h('div', { className: 'dsh-ss-settings-info' },
               h('div', { className: 'dsh-ss-settings-label' }, t('appearanceTitle')),
               h('div', { className: 'dsh-ss-settings-hint' }, t('appearanceHint'))),
             (prefs.panelOpacity !== DEFAULT_PREFS.panelOpacity || prefs.blurStrength !== DEFAULT_PREFS.blurStrength)
@@ -2390,6 +2448,60 @@ window.__ModuleLoader__.load({
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px 20px;
+      }
+      .dsh-ss-size-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .dsh-ss-size-slider-wrap {
+        flex: 1;
+        min-width: 180px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .dsh-ss-size-val {
+        flex: none;
+        min-width: 48px;
+        text-align: center;
+      }
+      .dsh-ss-size-presets {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .dsh-ss-size-preset {
+        min-width: 30px;
+        height: 26px;
+        padding: 0 8px;
+        box-sizing: border-box;
+        border: 0.5px solid var(--dsw-alias-border-l3);
+        border-radius: 7px;
+        background: transparent;
+        color: var(--dsw-alias-label-secondary);
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+      }
+      .dsh-ss-size-preset:hover {
+        background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-ss-size-preset-active {
+        border-color: var(--dsw-alias-state-business-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
+        color: var(--dsw-alias-state-business-primary);
+      }
+      .dsh-ss-size-preset:focus-visible {
+        outline: 2px solid var(--dsw-alias-state-business-primary);
+        outline-offset: 1px;
       }
       .dsh-ss-slider-item {
         display: flex;

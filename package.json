@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-switcher",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "A keyboard-first current-session switcher for the DeepSeek Harness Web GUI.",
   "license": "Apache-2.0",
   "author": "vaspike",
